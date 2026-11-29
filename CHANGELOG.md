@@ -52,8 +52,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (one radius for the mesh, the nodes of the two HTD blocks on the axis coincide), turned with their k plane
   (+-0.5 degrees); only those nodes moved. With the axis at 1e-8 m and the nodes of the two k planes in the same point,
   the faces on the axis had zero area and the set-up stopped (`Check_Wedge_Axis`).
-- SA: the realizability floor of rho nu~, applied after every stage and to the initial condition, is 1e-8 in place of
-  1e-10 (MOSE keeps 1e-10).
 - `test/HTD`, `input.ini`: `cfl` and `vnn` 0.5 (were 0.3) and `iter-threshold = 4000000` (was 6000000), the settings of
   the run of the figures; `sol-diter = 100000`, `shell-diter = 5000`; `[GPB-Phase1]` without `name`.
 - `test/HTD/ARES.sh` and `test/Prt-correction/ARES.sh` are links to `test/compressible-nozzle/ARES.sh`, one script for
