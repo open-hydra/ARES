@@ -22,9 +22,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   fields, the SSG/LRR profile): the four models pass, with grid limits of c_f(0.97) 0.29 to 0.53 % above CFL3D on its
   545x385 grid (SA: observed order 1.85, GCI 0.43 %), about 0.35 % above MOSE on every grid, as the flow outside the
   boundary layer (0.19 % faster than in MOSE). The V&V page gives the tables and the figures.
-- CI tests on every pull request (`ctest -L ci`): CO2 shock tube, low-Mach cylinder, smoke runs of every turbulence model.
-- Manifold boundary `501`: outlet and inlet faces of a group joined by a lumped plenum, on any ranks; tests
-  `Manifold`, `MPIManifold`. See [Boundary Conditions](docs/user/boundary-conditions.md#manifold).
 - HTD: SU2 field (`test/HTD/reference/su2_field.txt`: SU2 8.6 patched so that the convection of the SA variable is in
   conservation form, the SA equation of ARES; peak of Tw 456.2 K, ARES 460.7 K, within 5.2 K of ARES along the heated
   section); `validate_htd.py` overlays its wall and bulk temperatures on ARES and the experiment, and takes the ARES
@@ -40,7 +37,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- CI: one build (gfortran, OpenMP + MPI, RELEASE) followed by the tests, in place of four build-only jobs.
 - `ARES.sh solve` copies the solver `bin/ARES` into the case when it differs from the copy there (was: when newer, so
   that a newer copy of another build stayed in use).
 - `validate_Prt_correction.py` reads `field.tec` / `wall.tec` through `ares_sections.py`: no validation script needs
@@ -97,6 +93,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   a pressure where the tables hold no temperature (their two rows around it have none in common) the message says so,
   in place of a range of a single value.
 
+## [1.1.0] - 2026-11-22
+
+### Added
+
+- Manifold boundary `501`: outlet and inlet faces of a group joined by a lumped plenum, on any ranks; tests
+  `Manifold`, `MPIManifold`. See [Boundary Conditions](docs/user/boundary-conditions.md#manifold).
+- `wall-distance` (`[ARES-Turbulence]`): `face-centre`, the wall distance of the earlier versions (the distance to the
+  nearest centre of a wall face), to compare with their runs; the default `exact` is the minimum distance from the
+  cell centre to the wall surface (NASA TMR).
+
+### Changed
+
+- IRS: `irs-beta` is the only switch (the key `irs` is gone): IRS is on when `irs-beta > 0`, and `irs-beta` is read
+  at set-up only (a new value at a reading of `input.ini` during the run is ignored, with a warning).
+- Preconditioning: the reference velocity U_r is bounded by the local speed of sound (a positive
+  `preconditioning-Uref` above it gave alpha < 0).
+- Heat-flux wall `301`: the wall temperature takes the conductivity k_l + k_t across the half cell (k_t from the wall
+  values of the turbulence variables, with the rough-wall Delta Pr_t) and the metric of the wall gradient, in place
+  of the laminar conductivity and the metric of the cell.
+- The set-up no longer prints the range of the tables.
+
+### Fixed
+
+- Heat-flux wall `301`: the wall state takes the no-slip velocity (it took that of the cell).
+- The format of the numbers in the messages of the wall distance.
+
 ## [1.0.0] - 2026-11-17
 
 ### Changed (breaking)
@@ -121,7 +143,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Wall-clock instrumentation, ported from MOSE.
 - IPO in RELEASE builds (`USE_IPO`); ifx 2024.1 refused at `-O2` and above without IPO.
 - A [Versioning](docs/development/versioning.md) page: the releases ARES requires of its libraries.
-- CI build (`.github/workflows/build.yml`): gfortran, OpenMP and OpenMP + MPI, RELEASE and DEBUG.
+- CI (`.github/workflows/build.yml`) on every pull request: one build (gfortran, OpenMP + MPI, RELEASE), then the CI
+  tests (`ctest -L ci`): CO2 shock tube, low-Mach cylinder, smoke runs of every turbulence model.
 - This changelog.
 
 ### Changed
