@@ -57,8 +57,8 @@ For a block with $n_i \times n_j \times n_k$ cells the six faces are:
 | 5 | $k = 1$ (kmin) | $i, j$ |
 | 6 | $k = n_k$ (kmax) | $i, j$ |
 
-For 2-D cases ($n_k = 1$) faces 5 and 6 are degenerate (`none` / symmetry); for a 2-D axisymmetric case they carry `axisymmetric`.
-The null type has no flux through the k faces. In a planar case (not an axisymmetric wedge) with symmetry on all the k faces ARES sets the z velocity to zero and does not integrate the z momentum. The two mirror planes one cell apart would otherwise give $w$ the mode $dw/dt = -2\,a\,w/\Delta z$ ($a$ the speed of sound, $\Delta z$ the thickness of the layer), which the explicit schemes cannot follow at the time step of the in-plane cells: round-off in $w$ would grow until the run fails. ARES does so only when every k face is a plane normal to z (the x and y components of its unit normal at most $10^{-10}$). Where the k faces are not normal to z, as in a layer between parallel planes inclined to z, symmetry on them asks the gas to move along them, across the layer, and setting $w$ to zero would change the flow (the mass flow, the pressure): there ARES integrates the z momentum, with a warning, and the mode above limits the time step. Heun follows it for time steps up to $\Delta z/a$ and RK3 up to $1.26\,\Delta z/a$: with the time step of the in-plane cells, about $\text{cfl}\,\Delta x/a$, layers thinner than about $\text{cfl}\,\Delta x$ (Heun) or $0.8\,\text{cfl}\,\Delta x$ (RK3) make the run fail.
+For 2-D cases ($n_k = 1$) faces 5 and 6 are degenerate: give them the null type (`null`, code `0`, which ATLAS BCB also writes for a face 3 to 6 of a 2-D plane mesh that its input does not name) or symmetry (`300`); for a 2-D axisymmetric case they carry `axisymmetric`.
+The null type has no flux through the k faces, and its ghost cells take the value of the cell. In a planar case (not an axisymmetric wedge) with symmetry on all the k faces ARES sets the z velocity to zero and does not integrate the z momentum. The two mirror planes one cell apart would otherwise give $w$ the mode $dw/dt = -2\,a\,w/\Delta z$ ($a$ the speed of sound, $\Delta z$ the thickness of the layer), which the explicit schemes cannot follow at the time step of the in-plane cells: round-off in $w$ would grow until the run fails. ARES does so only when every k face is a plane normal to z (the x and y components of its unit normal at most $10^{-10}$). Where the k faces are not normal to z, as in a layer between parallel planes inclined to z, symmetry on them asks the gas to move along them, across the layer, and setting $w$ to zero would change the flow (the mass flow, the pressure): there ARES integrates the z momentum, with a warning, and the mode above limits the time step. Heun follows it for time steps up to $\Delta z/a$ and RK3 up to $1.26\,\Delta z/a$: with the time step of the in-plane cells, about $\text{cfl}\,\Delta x/a$, layers thinner than about $\text{cfl}\,\Delta x$ (Heun) or $0.8\,\text{cfl}\,\Delta x$ (RK3) make the run fail.
 In a 1-D case (one cell in j and one in k) the same holds in both directions: with symmetry on all the k faces ARES sets $w$ to zero and does not integrate it, and with symmetry on all the j faces it does the same for $v$, whose mode is $dv/dt = -2\,a\,v/\Delta y$, with the same condition: every j face a plane normal to y for $v$, every k face a plane normal to z for $w$. A channel whose section varies along x, one cell across with its faces along the walls, has faces that are not, and the velocity across is integrated, with a warning; cells thinner across than about $\text{cfl}\,\Delta x$ (Heun) or $0.8\,\text{cfl}\,\Delta x$ (RK3) then make the run fail.
 With symmetry on only one of the two faces and extrapolation (`400`) on the other, the velocity across keeps half that mode, $dv/dt = -a\,v/\Delta y$, and is integrated, since the extrapolation face lets the gas through. Heun follows that mode for time steps up to $2\,\Delta y/a$ and RK3 up to $2.51\,\Delta y/a$; as the time step of a 1-D case is about $\text{cfl}\,\Delta x/a$, cells thinner across than about $\text{cfl}\,\Delta x/2$ (Heun) or $0.4\,\text{cfl}\,\Delta x$ (RK3) make the run fail. Give both faces the same type.
 
@@ -79,7 +79,7 @@ The `type` key of a boundary section selects one of the following. They fall int
 | `inlet` | flow | Inflow boundary | see [Inlets](#inlets) |
 | `outlet` | flow | Outflow boundary | `p`, `rf` |
 | `manifold` | flow | Faces joined by a lumped plenum (a turn-around, a header) | see [Manifold](#manifold) |
-| `null` | — | No boundary condition (placeholder) | — |
+| `null` | — | No flux through the face (code `0`): the degenerate faces of a direction of one cell | — |
 
 ### Geometric and connectivity boundaries
 
@@ -314,6 +314,7 @@ The codes ARES reads (`IO_BC`, `Mod_BC_Fluxes`), with the `[BCB]` type that prod
 
 | Code | `[BCB]` `type` | Meaning | Data line |
 |:----:|----------------|---------|-----------|
+| `0`   | `null`          | No flux through the face; the ghost cells take the value of the cell (the k faces of a 2-D case) | — |
 | `101` | `connection`    | Abutting inter-block interface | — |
 | `102` | `chimera`       | Overset interface: the two ghost cells take the volume-fraction mean of the donor-cell primitives | `n1 n2`, then `n1+n2` lines `bD iD jD kD vol_frac` |
 | `103` | —               | Multi-solver (HYDRA) coupling: symmetry wall + external flux | `bS iS jS kS fS d11 d12 d21 d22 [ks]` |

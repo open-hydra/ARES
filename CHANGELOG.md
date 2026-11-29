@@ -16,6 +16,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - CI: one build (gfortran, OpenMP + MPI, RELEASE) followed by the tests, in place of four build-only jobs.
 
+### Fixed
+
+- The null type `0` of `bc.txt` is accepted again (1.0.0 stopped the set-up on it): no flux through the face, ghost
+  cells at the value of the cell. ATLAS BCB writes it for the faces 3 to 6 of a 2-D plane mesh that its input does not
+  name, the k faces of a 2-D case among them.
+- Supersonic inlet `405`: the message of a temperature outside the fluid tables gives the pressure of the line, and at
+  a pressure where the tables hold no temperature (their two rows around it have none in common) the message says so,
+  in place of a range of a single value.
+
 ## [1.0.0] - 2026-11-17
 
 ### Changed (breaking)
