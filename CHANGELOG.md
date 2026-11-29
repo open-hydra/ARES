@@ -90,6 +90,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Supersonic inlet `405`: the message of a temperature outside the fluid tables gives the pressure of the line, and at
   a pressure where the tables hold no temperature (their two rows around it have none in common) the message says so,
   in place of a range of a single value.
+- `-DBASIC_TEST=ON`: the unit tests of `src/test/` link the ARES library (`src/test/CMakeLists.txt` named an
+  undefined variable in its place).
 
 ## [1.1.0] - 2026-11-22
 
