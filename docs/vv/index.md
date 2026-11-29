@@ -128,7 +128,7 @@ pressure residual has fallen by `res-threshold`, and writes `OUTPUT/field.tec` a
 
 **4. Check.** The verification script of the case reads `OUTPUT/field.tec`, `OUTPUT/wall.tec` and, for the pipe cases,
 the tables of `INPUT/`: there is no `extract1d` step and no `1d.dat`. It prints its error metrics, shows the figures
-and writes them into `reference/` (over the committed ones: copy them into `docs/vv/img/` to update these pages).
+and writes them into `reference/` (not versioned: copy them into `docs/vv/img/` to update these pages).
 
 | Case | `iter-threshold` | Check (from the case folder) | Passes when |
 |------|------------------|------------------------------|-------------|

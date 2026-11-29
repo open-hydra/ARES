@@ -141,19 +141,19 @@ From the field the script takes $T_w$ as the temperature of the wall node of eac
 
 ## Results
 
-`validate_htd.py` overlays the ARES profiles (black line) and the SU2 field (blue dashed line) on the NASA TN D-3095 measurements (red circles) and writes the figures into `test/HTD/reference/`.
+`validate_htd.py` overlays the ARES profiles (black line) and the SU2 field (blue dashed line) on the NASA TN D-3095 measurements (red circles) and writes the figures into `test/HTD/reference/` (not versioned; those of this page are in `docs/vv/img/`).
 
 ### Bulk temperature
 
 ![Bulk temperature along the tube: ARES and SU2 vs NASA experiment](img/htd_Tbulk.png){ width="600" }
 
-*`test/HTD/reference/Tbulk.png`.* Mixed-mean (bulk) temperature along the heated tube. It rises smoothly from the cryogenic inlet (~31 K) as the wall heat flux adds enthalpy, following $h_b(x)=h_{in}+\tfrac{4q_w}{GD}x$ (then inverted on the real-fluid table). The agreement with the twelve experimental stations is essentially exact — a direct check that the $(p,h)$ table and the energy balance are consistent.
+*`Tbulk.png`.* Mixed-mean (bulk) temperature along the heated tube. It rises smoothly from the cryogenic inlet (~31 K) as the wall heat flux adds enthalpy, following $h_b(x)=h_{in}+\tfrac{4q_w}{GD}x$ (then inverted on the real-fluid table). The agreement with the twelve experimental stations is essentially exact — a direct check that the $(p,h)$ table and the energy balance are consistent.
 
 ### Wall temperature — the HTD peak
 
 ![Wall temperature along the tube showing the heat-transfer-deterioration peak](img/htd_Twall.png){ width="600" }
 
-*`test/HTD/reference/Twall.png`.* Wall temperature along the tube. The sharp **peak** of the experiment ($T_w\approx380$ K at $x\approx0.127$ m) is the **heat-transfer deterioration**: where the near-wall fluid crosses the pseudo-critical line the local heat-transfer coefficient collapses and, at fixed wall heat flux, $T_w$ overshoots before recovering downstream. It can only be captured with the full real-fluid EOS.
+*`Twall.png`.* Wall temperature along the tube. The sharp **peak** of the experiment ($T_w\approx380$ K at $x\approx0.127$ m) is the **heat-transfer deterioration**: where the near-wall fluid crosses the pseudo-critical line the local heat-transfer coefficient collapses and, at fixed wall heat flux, $T_w$ overshoots before recovering downstream. It can only be captured with the full real-fluid EOS.
 
 | | Peak of $T_w$ | RMS of $T_w$ − experiment | RMS of $T_b$ − experiment |
 |---|---|---|---|

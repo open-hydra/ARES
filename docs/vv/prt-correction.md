@@ -206,19 +206,19 @@ with $k_f = 5.19$ and the roughness Reynolds number $Re_{h_s} = Re\,(h_s/D)\sqrt
 
 ## Results
 
-Both figures are plotted against $x/D$ and saved into `test/Prt-correction/reference/`. The averages are taken in the developed region ($x \gtrsim 0.8\,L$), where the local Reynolds number sets the single reference value $Re_{ref}$.
+Both figures are plotted against $x/D$ and saved into `test/Prt-correction/reference/` (not versioned; those of this page are in `docs/vv/img/`); they come from the run of `input.ini` (7,000,000 iterations). The reference values are taken at the single Reynolds number $Re_{ref} = 2.74\times10^4$ of the station at $x = 0.9\,L$ ($x/D = 108$), the start of the developed region, where the values below are averaged; from $x/D \approx 40$ on the two ratios no longer change (within $5\times10^{-4}$).
 
 ### Friction
 
 ![Non-dimensional friction factor f_D/f_D,theo vs x/D](img/prt_cf.png){ width="640" }
 
-*`test/Prt-correction/reference/cf.png`.* Non-dimensional Darcy friction factor $f_D/f_{D,theo}$ (equivalently $c_f/c_{f,theo}$). The ratio is taken to the Colebrook–White value, so that correlation is the line at 1; the dashed line at $\approx0.95$ is the extrapolated CFD value of the reference paper. After the entrance region the ARES result (blue) settles onto that dashed line: the `SA-rough` model reproduces the rough-wall **friction** correctly — the easy half of the problem, where the equivalent sand-grain approach already works.
+*`cf.png`.* Non-dimensional Darcy friction factor $f_D/f_{D,theo}$ (equivalently $c_f/c_{f,theo}$). The ratio is taken to the Colebrook–White value, so that correlation is the line at 1; the dashed line at $\approx0.95$ is the extrapolated CFD value of the reference paper. After the entrance region the ARES result (blue) settles at $f_D/f_{D,theo} = 0.934$, 1.7% below that dashed line and 6.6% below Colebrook–White: the `SA-rough` model reproduces the rough-wall **friction** — the easy half of the problem, where the equivalent sand-grain approach already works.
 
 ### Heat transfer — the effect of the correction
 
 ![Non-dimensional Nusselt number Nu/Nu_theo vs x/D, with and without correction](img/prt_Nu.png){ width="640" }
 
-*`test/Prt-correction/reference/Nu.png`.* Non-dimensional Nusselt number $Nu/Nu_{theo}$. With the `Prt-correction` active, the ARES result (red) sits on the Dipprey–Sabersky target ($Nu/Nu_{theo}=1$, dotted). The dashed grey line marks the level the **uncorrected** SA would reach for this $h_s/D=0.08$ case ($\approx2.6$): without the $\Delta\mathrm{Pr}_t$ correction the heat transfer is over-predicted by roughly that factor. The distance the red curve drops below the dashed line is the whole point of the model.
+*`Nu.png`.* Non-dimensional Nusselt number $Nu/Nu_{theo}$. With the `Prt-correction` active, the ARES result (red) settles at $Nu/Nu_{theo} = 0.969$, 3% below the Dipprey–Sabersky target ($Nu/Nu_{theo}=1$, dotted). The dashed grey line marks the level the **uncorrected** SA would reach for this $h_s/D=0.08$ case ($\approx2.6$): without the $\Delta\mathrm{Pr}_t$ correction the heat transfer is over-predicted by roughly that factor. The distance the red curve drops below the dashed line is the whole point of the model.
 
 ---
 

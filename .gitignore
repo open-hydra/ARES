@@ -37,3 +37,6 @@ test/*/fromATLAStoSolver/
 test/*/INPUT/
 test/*/logfile
 test/*/.ID
+# The figures that the validation scripts of HTD and Prt-correction write: the docs keep them (docs/vv/img/)
+test/HTD/reference/*.png
+test/Prt-correction/reference/*.png

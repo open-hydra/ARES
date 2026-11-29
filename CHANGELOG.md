@@ -49,7 +49,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the same values as `make-ares-table.py` to machine precision, on 100 x 301 points in place of 600 x 600: every
   property but T is constant and T is linear in h, so the interpolation is exact on any grid); the case is prepared
   with `ATLAS GPB ICB BCB` as the other ATLAS cases. `input.ini`: `res-diter = 100` (the residual history of the
-  7e6 iterations was 1 GB).
+  7e6 iterations was 1 GB). The figures (`docs/vv/img/prt_*.png`) come from the run of this
+  `input.ini`: in the developed region f_D/f_D,theo = 0.934 (the paper's extrapolated CFD 0.95) and
+  Nu/Nu_theo = 0.969 (Dipprey-Sabersky 1; the uncorrected SA about 2.6).
 - `test/Prt-correction` and `test/HTD`, `MESH/mesh.tec`: the axis nodes at 1e-6 of the radial size of the first cell
   (one radius for the mesh, the nodes of the two HTD blocks on the axis coincide), turned with their k plane
   (+-0.5 degrees); only those nodes moved. With the axis at 1e-8 m and the nodes of the two k planes in the same point,
@@ -68,6 +70,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `test/Prt-correction/make-ares-table.py`: the table comes from ATLAS GPB (`thermo = constant`).
 - `test/HTD/reference/field.szplt` and `test/Prt-correction/reference/field.szplt`: fields of older versions of ARES,
   which no script read; the validation scripts read the `OUTPUT/` of a run.
+- `test/HTD/reference/*.png` and `test/Prt-correction/reference/*.png`: the figures that the validation scripts write
+  there are not versioned (`.gitignore`), as in MOSE the test folders keep only what the tests need; the docs keep
+  them in `docs/vv/img/`.
 - `test/flat-plate-SA`, `flat-plate-SST`, `flat-plate-Wilcox2006`, `flat-plate-SSGLRR` (one grid each, inputs from
   ATLAS, real-fluid air at 300 K), `test/common/_fp_turb_common.py` and their figures `docs/vv/img/fp_*.png`: replaced
   by `test/flat-plate-turbulent-tmr`. On them the preconditioned update (`prec`, `HLLC Prec`) settled into a limit
