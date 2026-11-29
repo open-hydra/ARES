@@ -88,13 +88,17 @@ The bundled `ARES.sh` script wraps the common tasks:
 ```bash
 ./ARES.sh compile          # build a local bin/ARES from the master build
 ./ARES.sh solve            # run in the foreground
-./ARES.sh solve -p 4       # run with 4 OpenMP threads
-./ARES.sh solve -m 2 -p 4  # run with 2 MPI processes × 4 OpenMP threads (hybrid)
-./ARES.sh solve -b -p 4    # run in background (stdout → logfile, PID → .ID)
+./ARES.sh -p 4 solve       # run with 4 OpenMP threads
+./ARES.sh -m 2 -p 4 solve  # run with 2 MPI processes × 4 OpenMP threads (hybrid)
+./ARES.sh -b -p 4 solve    # run in background (stdout → logfile, PID → .ID)
 ./ARES.sh kill             # kill a background run via the stored PID
 ```
 
-`ARES.sh solve` sets the environment ARES needs and launches the binary:
+The options go before the task. Before the run, `ARES.sh solve` copies into `INPUT/` the files that ATLAS wrote into
+`fromATLAStoSolver/` after the last copy (without the prefix of the phase: `MDM-thermo.dat` becomes `thermo.dat`), so
+that `ATLAS GPB ICB BCB` and `./ARES.sh solve` prepare and run a case, and copies the solver `bin/ARES` of the
+repository into the `bin/` of the case when it differs from the copy there. Then it sets the environment ARES needs and
+launches the binary:
 
 ```bash
 ulimit -s unlimited        # ARES uses a large stack

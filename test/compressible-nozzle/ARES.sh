@@ -81,13 +81,24 @@ fi
    
 if [[ $1 == solve ]]; then
   mkdir -p OUTPUT bin
+
+  # ATLAS (GPB, ICB, BCB) scrive i dati del caso in fromATLAStoSolver/, ARES li legge da INPUT/ senza il prefisso
+  # della fase (parahydrogen-thermo.dat -> thermo.dat): vanno in INPUT/ i file che ATLAS ha scritto dopo l'ultima copia
+  if [[ -d fromATLAStoSolver ]]; then
+    mkdir -p INPUT
+    for f in fromATLAStoSolver/*; do
+      [[ -f $f ]] && cp -uv "$f" "INPUT/$(basename "${f##*-}")"
+    done
+  fi
+
   ulimit -s unlimited
   export KMP_STACKSIZE=100M
   export OMP_NUM_THREADS=$NTHREADS
 
-  # Check executable
-  if [[ "$MASTER" -nt "$LOCAL" ]]; then
-    cp $MASTER $LOCAL
+  # Eseguibile: sempre quello del master, copiato quando differisce dalla copia locale (anche se piu' vecchio:
+  # una copia locale piu' recente ma di un'altra build non deve restare in uso)
+  if [[ -f $MASTER ]] && ! cmp -s "$MASTER" "$LOCAL"; then
+    cp "$MASTER" "$LOCAL"
   fi
 
   # Costruisci il comando base

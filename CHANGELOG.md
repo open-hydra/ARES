@@ -15,12 +15,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   stresses and of omega, as for SA, SST and Wilcox 2006 (with `point-implicit = .true.` the set-up already said ON
   for SSG/LRR, which ignored it). `k-energy-coupling` for SSG/LRR: the mean-flow energy gives up the source of k, half
   the trace of the sources of the normal stresses, as MOSE always does (the stress tensor is the whole -rho R_ij anyway).
+- `ARES.sh solve` copies into `INPUT/` the files that ATLAS wrote into `fromATLAStoSolver/` after the last copy,
+  without the phase prefix: `ATLAS GPB ICB BCB` and `./ARES.sh solve` prepare and run a case.
 
 ### Changed
 
 - CI: one build (gfortran, OpenMP + MPI, RELEASE) followed by the tests, in place of four build-only jobs.
+- `ARES.sh solve` copies the solver `bin/ARES` into the case when it differs from the copy there (was: when newer, so
+  that a newer copy of another build stayed in use).
 - SA: the realizability floor of rho nu~, applied after every stage and to the initial condition, is 1e-8 in place of
   1e-10 (MOSE keeps 1e-10).
+- `test/HTD/ARES.sh` and `test/Prt-correction/ARES.sh` are links to `test/compressible-nozzle/ARES.sh`, one script for
+  the three ATLAS cases (the two copies had not taken the copy of `fromATLAStoSolver/` into `INPUT/`).
 
 ### Fixed
 
