@@ -49,7 +49,7 @@ contains
   subroutine SSGLRR_Source_Terms ( domain )
     use ARES_Advanced_Types_m
     use ARES_Global_m
-    use ARES_Config_Types_m, only: obj_rans
+    use ARES_Config_Types_m, only: obj_rans, obj_time_scheme, obj_sim_param
     use ARES_Mod_MPI, only: is_local_block
     use ARES_Base_Types_m, only: ARES_tensor_3D_type
     use ARES_Lib_Stencil_Metrics, only: Source_Metrics
@@ -58,29 +58,36 @@ contains
     type(ARES_domain_type), intent(inout), target :: domain
     ! Local
     integer :: b
-    logical :: LSC
+    logical :: LSC, point_implicit, k_energy_coupling
     type(ARES_tensor_3D_type), pointer :: Mi(:,:,:), Mt(:,:,:)   ! cell metrics of the sources (Source_Metrics)
 
     LSC = obj_rans%LSC
-    
+    k_energy_coupling = obj_rans%k_energy_coupling
+    ! The point-implicit factor serves steady runs only, as in SST_Source_Terms: in time-accurate runs (time-accurate,
+    ! or a time-accurate HYDRA coupling) the sources are explicit and their stiffness enters the time step
+    point_implicit = obj_rans%point_implicit .and. &
+                     .not. ( obj_time_scheme%time_accurate .or. obj_sim_param%HYDRA_time_accurate )
+
     do b = 1, domain % nb
       if (.not. is_local_block(b)) cycle
 
       call Source_Metrics ( domain % blk(b), Mi, Mt=Mt )
-      call SSGLRR_Blk ( domain % blk(b) % P,    &
-                        domain % blk(b) % r,    &
-                        Mi, Mt,                 &
-                        domain % blk(b) % vol,  &
-                        domain % blk(b) % yn,   &
-                        domain % blk(b) % dim,  &
-                        LSC                     )
+      call SSGLRR_Blk ( domain % blk(b) % P,       &
+                        domain % blk(b) % r,       &
+                        Mi, Mt,                    &
+                        domain % blk(b) % vol,     &
+                        domain % blk(b) % yn,      &
+                        domain % blk(b) % dtlocal, &
+                        domain % blk(b) % dim,     &
+                        LSC, point_implicit,       &
+                        k_energy_coupling          )
     
     end do
 
   end subroutine SSGLRR_Source_Terms
 
 
-  subroutine SSGLRR_Blk ( Prim, Res, M, Mt, Volume, walldist, n, LSC )
+  subroutine SSGLRR_Blk ( Prim, Res, M, Mt, Volume, walldist, dt, n, LSC, point_implicit, k_energy_coupling )
     use ARES_Base_Types_m
     use ARES_Global_m
     use ARES_Lib_Fluid
@@ -95,21 +102,25 @@ contains
     real(kind=8), dimension(1-gc:n(1)+gc, 1-gc:n(2)+gc, 1-gc:n(3)+gc), intent(in) :: walldist
     type(ARES_tensor_3D_type), dimension(1-gc:n(1)+gc, 1-gc:n(2)+gc, 1-gc:n(3)+gc), intent(in) :: M    ! velocity
     type(ARES_tensor_3D_type), dimension(1-gc:n(1)+gc, 1-gc:n(2)+gc, 1-gc:n(3)+gc), intent(in) :: Mt   ! turbulence variables
+    real(kind=8), dimension(n(1), n(2), n(3)), intent(in) :: dt   ! local time step (point-implicit factor)
     logical, intent(in) :: LSC ! length-scale correction (w2019)
+    logical, intent(in) :: point_implicit ! point-implicit factor on the increment (steady runs)
+    logical, intent(in) :: k_energy_coupling ! k in the total energy: the source of k taken from the mean-flow energy
     ! Local
     integer :: i, j, k, ii, jj, kk
     real(kind=8) :: rho, mil, rhoRij(3,3), omega, kappa, rhoe, dist
     real(kind=8) :: Gradvel(3,3), Grad(8,3), Divel, Sij(3,3), Sij_star(3,3), Wij(3,3)
     real(kind=8) :: F1, F2, alphaw, betaw, sigmaw, sigmad, C1, C2, C3, C4, C5, C1star, C3star
-    real(kind=8), dimension(3,3) :: rhoP, rhoeij, aij, C1_term, C2_term, C3_term, C4_term, C5_term, aikakj, rhoPI 
-    real(kind=8) :: rhoPkk, aklakl, aklSkl, Diff, Source(7) 
+    real(kind=8), dimension(3,3) :: rhoP, rhoeij, aij, C1_term, C2_term, C3_term, C4_term, C5_term, aikakj, rhoPI
+    real(kind=8) :: rhoPkk, aklakl, aklSkl, Diff, Source(7)
     real(kind=8) :: Lratio, chi, F_LSC
+    real(kind=8) :: fR, fw
 
     !$omp do collapse (3) private (rho, mil, rhoRij, omega, kappa, rhoe, dist) &
     !$omp private (Gradvel, Grad, Divel, Sij, Sij_star, Wij) &
     !$omp private (F1, F2, alphaw, betaw, sigmaw, sigmad, C1, C2, C3, C4, C5, C1star, C3star) &
     !$omp private (rhoP, rhoeij, aij, C1_term, C2_term, C3_term, C4_term, C5_term, aikakj, rhoPI) &
-    !$omp private (rhoPkk, aklakl, aklSkl, Diff, Source, Lratio, chi, F_LSC) &
+    !$omp private (rhoPkk, aklakl, aklSkl, Diff, Source, Lratio, chi, F_LSC, fR, fw) &
     !$omp private (i,j,k, ii, jj, kk)
 
     do k = 1, n(3)
@@ -282,8 +293,34 @@ contains
       Source(7) = alphaw*omega/kappa*0.5d0*rhoPkk - ( 1d0 - F_LSC )*betaw*rho*omega**2 + Diff
       ! print*, i,j,k
       ! print*, source
-      
-      Res(nt:nt+6,i,j,k) = Res(nt:nt+6,i,j,k) - Source * Volume(i,j,k)
+
+      ! Point-implicit factors of steady runs (point-implicit = .true.), as in SST_Blk and as MOSE: each multiplies the
+      ! whole increment of its row, the fluxes already in Res (Internal_Fluxes, BC_Fluxes) here and the source below, so
+      ! the steady state does not depend on the step. The rates are those of the destruction terms: the return to
+      ! isotropy of the stresses, C1*eps/k plus C1star*P_kk/(2k) where k is produced, and 2*betaw*omega for omega (with
+      ! the length-scale correction of w2019 in the destruction).
+      ! With k in the total energy (k_energy_coupling, as MOSE always does) the mean-flow energy has the source -1/2 the
+      ! trace of the stress sources. As the energy row of SST with k-energy-coupling, before the factor it takes 1 - fR
+      ! times the flux residual of the k row, half the trace of the first three rows, and below the source with the
+      ! factor: the row of E_m + k then has the fluxes alone at every stage. Without the factor (fR = fw = 1) the lines
+      ! give the bits of the explicit source
+      fR = 1d0 ; fw = 1d0
+      if ( point_implicit ) then
+        fR = 1d0 / ( 1d0 + dt(i,j,k) * ( C1*C_mu*omega + 0.5d0*C1star*Max( rhoPkk, 0d0 )/(rho*kappa) ) )
+        fw = 1d0 / ( 1d0 + dt(i,j,k) * 2d0*( 1d0 - F_LSC )*betaw*omega )
+        if ( k_energy_coupling ) &
+          Res(nh,i,j,k) = Res(nh,i,j,k) + ( 1d0 - fR ) * 0.5d0 * ( Res(nt,i,j,k) + Res(nt+1,i,j,k) + Res(nt+2,i,j,k) )
+        Res(nt:nt+5,i,j,k) = Res(nt:nt+5,i,j,k) * fR
+        Res(nt+6,i,j,k)    = Res(nt+6,i,j,k) * fw
+      end if
+
+      Res(nt:nt+5,i,j,k) = Res(nt:nt+5,i,j,k) - Source(1:6) * Volume(i,j,k) * fR
+      Res(nt+6,i,j,k)    = Res(nt+6,i,j,k)    - Source(7)   * Volume(i,j,k) * fw
+
+      ! Mean-flow energy with k in the total energy: the source of k (half the trace: production - dissipation) is
+      ! taken from it
+      if ( k_energy_coupling ) &
+        Res(nh,i,j,k) = Res(nh,i,j,k) + 0.5d0 * ( Source(1) + Source(2) + Source(3) ) * Volume(i,j,k) * fR
 
     enddo ; enddo ; enddo ! (i, j, k) loop
 

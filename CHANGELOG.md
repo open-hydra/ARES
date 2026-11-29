@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CI tests on every pull request (`ctest -L ci`): CO2 shock tube, low-Mach cylinder, smoke runs of every turbulence model.
 - Manifold boundary `501`: outlet and inlet faces of a group joined by a lumped plenum, on any ranks; tests
   `Manifold`, `MPIManifold`. See [Boundary Conditions](docs/user/boundary-conditions.md#manifold).
+- `point-implicit` for SSG/LRR (all its variants): the factor 1/(1 + dt d) on the increment of the six Reynolds
+  stresses and of omega, as for SA, SST and Wilcox 2006 (with `point-implicit = .true.` the set-up already said ON
+  for SSG/LRR, which ignored it). `k-energy-coupling` for SSG/LRR: the mean-flow energy gives up the source of k, half
+  the trace of the sources of the normal stresses, as MOSE always does (the stress tensor is the whole -rho R_ij anyway).
 
 ### Changed
 

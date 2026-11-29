@@ -345,7 +345,7 @@ The compressible RANS equations [11] carry the turbulent kinetic energy in two p
 - the total energy, $E = e + \tfrac12 u_iu_i + k$;
 - the Boussinesq Reynolds stress, $\tau_{ij} = 2\mu_t\bigl(S_{ij} - \tfrac13\nabla\!\cdot\!\mathbf u\,\delta_{ij}\bigr) - \tfrac23\rho k\,\delta_{ij}$.
 
-By default ARES drops both, as in the TMR "m"/"e" variants: its energy is that of the mean flow, $E_m = e + \tfrac12 u_iu_i$, and the $-\tfrac23\rho k$ term is not in the stress. With `k-energy-coupling = true` (two-equation models: SST and Wilcox 2006) ARES keeps both:
+By default ARES drops both, as in the TMR "m"/"e" variants: its energy is that of the mean flow, $E_m = e + \tfrac12 u_iu_i$, and the $-\tfrac23\rho k$ term is not in the stress. With `k-energy-coupling = true` (SST, Wilcox 2006 and SSG-LRR) ARES keeps both:
 
 - The stress of the momentum and energy equations includes $-\tfrac23\rho k\,\delta_{ij}$ (`Stress_Vector_2eq`), so it also enters the work term $\nabla\!\cdot\!(\boldsymbol\tau\cdot\mathbf u)$ of the energy equation.
 - The mean-flow energy gives up what the turbulence receives:
@@ -354,7 +354,7 @@ $$
 \frac{\partial(\rho E_m)}{\partial t} + \dots = \dots - \bigl(P_k - \beta^\ast\rho\,\omega\,k\bigr).
 $$
 
-The sink is the same source as in the $k$ equation, so $E_m + k$ is conserved. In steady runs with `point-implicit = .true.` the [point-implicit](#steady-runs-point-implicit-factor) factor treats the energy and $k$ equations as one system: the two increments add up to that of the fluxes of $E_m + k$ at every stage, and the steady state does not depend on the time step.
+The sink is the same source as in the $k$ equation, so $E_m + k$ is conserved. For SSG-LRR the stress of the momentum and energy equations is the whole $-\rho R_{ij}$ in any case (`Stress_Vector_RSM`), and the sink is half the trace of the sources of the normal stresses, $\tfrac12(S_{11} + S_{22} + S_{33}) = P_k - \rho\varepsilon$ (the pressure strain has no trace), as MOSE does always. In steady runs with `point-implicit = .true.` the [point-implicit](#steady-runs-point-implicit-factor) factor treats the energy and $k$ equations as one system: the two increments add up to that of the fluxes of $E_m + k$ at every stage, and the steady state does not depend on the time step.
 
 This is the total-energy form of TMR [11] and Wilcox [3], written for $E_m$. Subtracting the $k$ equation from the equation for $E = E_m + k$ leaves exactly this sink, and the diffusion of $k$ cancels between the two equations. The thermodynamic state follows from the mean-flow energy in either case: $k$ is not part of the internal energy.
 
@@ -651,8 +651,10 @@ of the destruction ($d/2$ for $\tilde\nu$ and $\omega$, whose destruction is qua
 | SST / Wilcox | $k$ | $\beta^\ast\,\omega$ |
 | SST / Wilcox | $\omega$ | $2\,\beta\,\omega$ |
 | SA | $\tilde\nu$ | $2\,c_{w1}\,f_w\,\tilde\nu/y^2$ |
+| SSG/LRR | $R_{ij}$ (all six) | $C_1\,C_\mu\,\omega + \tfrac12 C_1^\ast \max(P_{kk}, 0)/k$ ($C_1\varepsilon/k$, plus $C_1^\ast P_{kk}/(2k)$ where $k$ is produced) (return to isotropy, as MOSE) |
+| SSG/LRR | $\omega$ | $2\,(1 - F_{LSC})\,\beta_\omega\,\omega$ |
 
-($y$ the wall distance; $f_w$ is held fixed.) Steady and time-accurate runs treat this
+($y$ the wall distance; $f_w$ is held fixed; for SSG/LRR $C_1$, $C_1^\ast$ and $\beta_\omega$ are the blended coefficients of the cell and $P_{kk}$ the trace of the production.) Steady and time-accurate runs treat this
 stiffness in two different ways.
 
 ### Steady runs: point-implicit factor
