@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - CI: one build (gfortran, OpenMP + MPI, RELEASE) followed by the tests, in place of four build-only jobs.
+- SA: the realizability floor of rho nu~, applied after every stage and to the initial condition, is 1e-8 in place of
+  1e-10 (MOSE keeps 1e-10).
 
 ### Fixed
 
