@@ -57,6 +57,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the run of the figures; `sol-diter = 100000`, `shell-diter = 5000`; `[GPB-Phase1]` without `name`.
 - `test/HTD/ARES.sh` and `test/Prt-correction/ARES.sh` are links to `test/compressible-nozzle/ARES.sh`, one script for
   the three ATLAS cases (the two copies had not taken the copy of `fromATLAStoSolver/` into `INPUT/`).
+- Docs: `ARES.sh` takes its options before the task (`./ARES.sh -b -p 8 solve`); the V&V index describes how to run
+  and check every case; the flat-plate pages describe the TMR setup.
 
 ### Removed
 
