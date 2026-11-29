@@ -19,10 +19,10 @@ NP    = 200       ; pressure grid points
 NH    = 200       ; enthalpy grid points
 ```
 
-ATLAS / FLINT build the data over $[p_\text{min},p_\text{max}]\times$ the enthalpy range corresponding to $[T_\text{min},T_\text{max}]$, sampling reference data (e.g. CoolProp or NASA correlations) at $N_P \times N_H$ points and writing `thermo.dat` (thermodynamics) and the transport table.
+ATLAS GPB builds the data over $[p_\text{min},p_\text{max}]\times$ the enthalpy range corresponding to $[T_\text{min},T_\text{max}]$, sampling the fluid that `thermo` names (CoolProp by default, a Cantera cubic equation of state, a `custom.py` class or constant properties, see [Gas Properties](../user/gas-properties.md)) at $N_P \times N_H$ points and writing `thermo.dat` (thermodynamics) and `transport.dat`; ARES reads them through the FLINT library.
 
 !!! warning "Stay inside the table"
-    Properties are only valid inside the tabulated $(p,h)$ box. A simulation whose pressure or enthalpy leaves $[p_\text{min},p_\text{max}]$ or the enthalpy range corresponding to $[T_\text{min},T_\text{max}]$ will extrapolate, which is inaccurate and can destabilise the run. Choose the `[GPB]` range to comfortably bracket the expected flow states.
+    Properties are only valid inside the tabulated $(p,h)$ box. An initial condition or a boundary value outside it stops the set-up; during the run a state within one table cell below $p_\text{min}$ or $h_\text{min}$ is extrapolated from the first cell, and a state farther out, or at or beyond $p_\text{max}$ or $h_\text{max}$, stops the run ([Gas Properties](../user/gas-properties.md#table-range)). Choose the `[GPB]` range to comfortably bracket the expected flow states.
 
 ---
 
@@ -89,7 +89,7 @@ with the turbulent Prandtl number $\mathrm{Pr}_t$ taken from `[ARES-Turbulence]`
 
 ## Validation of the Tables
 
-The FLINT real-fluid tables are verified independently of ARES: a self-consistency check confirms the tabulated $(\rho,T,a,\dots)$ satisfy the thermodynamic relations to machine precision, and the values are cross-checked against reference databases (CoolProp). Validation scripts live under `lib/FLINT/test/real-fluid/`.
+FLINT checks a real-fluid table with the round trip $T(p, h(p,T))$ over its range (its test `src/test/thermo/test-thermo-real.f90`, within 0.5 K). The para-hydrogen table of the [HTD](../vv/htd.md) case (ATLAS GPB with CoolProp, $800\times800$, 30–80 bar) was also checked on its own: its derivatives satisfy the thermodynamic identities to machine precision ($\partial\rho/\partial T|_p = c_p\,\partial\rho/\partial h|_p$, the speed of sound from $\partial\rho/\partial p|_h$ and $\partial\rho/\partial h|_p$), and its values match CoolProp within 0.03% ($\rho$ 0.014%, $T$ 0.0055 K, $c_p$ 0.030%, $a$ 0.021%), but for the reference of the enthalpy and of the entropy, constant offsets that the solver does not use.
 
 !!! tip "Constant-property checks"
     ATLAS GPB can build a table of constant properties (`thermo = constant` in `[GPB-Phase*]`, with $c_p$, $\rho$, $\mu$, $k$, $a$), to check a solution without real-fluid property variation. Its density is constant, so the primitive update cannot run on it: it needs `integration-variables = prec`. A calorically perfect gas, whose density follows $p/(RT)$, runs on the primitive variables: the turbulent flat plate (`test/flat-plate-turbulent-tmr`) takes one with a constant viscosity from ATLAS GPB, with `thermo = custom` and a perfect-gas class (`tables/custom.py`).

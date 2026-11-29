@@ -1,6 +1,6 @@
 # Acknowledgements
 
-ARES is developed and maintained by a team of contributors within the **Hydra** project. The author list is kept in [`AUTHORS.md`](https://github.com/open-hydra/ARES/blob/main/AUTHORS.md) at the repository root.
+ARES is developed and maintained by a team of contributors within the **Hydra** project. The authors to cite are listed in [`CITATION.cff`](https://github.com/open-hydra/ARES/blob/main/CITATION.cff) at the repository root.
 
 ## Original Authors
 
@@ -30,7 +30,7 @@ ARES stands on several open-source libraries:
 | [ORION](https://github.com/MarcoGrossi92/ORION) | Multi-format structured-grid I/O | M. Grossi |
 | [FiNeR](https://github.com/szaghi/FiNeR) | INI configuration parser | S. Zaghi |
 
-- **FLINT** provides the tabulated $(p,h)$ real-fluid equation of state and transport properties that make ARES a real-fluid solver, with reference data from CoolProp / NASA correlations.
+- **FLINT** reads and interpolates the tabulated $(p,h)$ real-fluid equation of state and transport properties that make ARES a real-fluid solver; ATLAS GPB writes the tables, from CoolProp or the other sources of [Gas Properties](../user/gas-properties.md).
 - **ORION** handles all structured-grid input and output across the Tecplot (ASCII / binary via TecIO) and VTK formats.
 - **FiNeR** parses the `input.ini` configuration that drives both ARES and the registry-based parameter documentation.
 

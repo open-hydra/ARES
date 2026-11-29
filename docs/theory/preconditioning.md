@@ -49,8 +49,8 @@ The heart of the method is the **local reference velocity** $U_r$, which sets th
 $$
 U_\text{ref} =
 \begin{cases}
-\texttt{preconditioning-Uref} & \text{if } > 0\\
-a & \text{otherwise (local sound speed)}
+\texttt{preconditioning-Uref} & \text{if } \ge 0\\
+a & \text{if negative (local sound speed)}
 \end{cases}
 \qquad
 \varepsilon_\text{min} =
@@ -59,6 +59,8 @@ a & \text{otherwise (local sound speed)}
 0.10 & \text{otherwise}
 \end{cases}
 $$
+
+`preconditioning-Uref = 0` is taken as it is, and divides by zero below: give a positive reference velocity, or a negative value for the local sound speed.
 
 A local Mach-squared parameter is formed and clipped from below by $\varepsilon_\text{min}$ and from above by 1:
 

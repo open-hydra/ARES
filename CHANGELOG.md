@@ -59,6 +59,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the run of the figures; `sol-diter = 100000`, `shell-diter = 5000`; `[GPB-Phase1]` without `name`.
 - `test/HTD/ARES.sh` and `test/Prt-correction/ARES.sh` are links to `test/compressible-nozzle/ARES.sh`, one script for
   the three ATLAS cases (the two copies had not taken the copy of `fromATLAStoSolver/` into `INPUT/`).
+- Docs checked against the code: the parameter registry against the output of `DocGen`;
+  `[GPB-*]` selects its source with `thermo` (`model` is its former name), with `custom` and `constant` as well;
+  ARES does not print the range of the tables; the
+  library is `libARESL.a` (target `ARESL`) and ARES has no install step; the routine of `HLLC Rotated` is
+  `riemann_HLLCHLLE`; the dependencies between the folders of the library as they are; the validation of the
+  tables; the authors are in `CITATION.cff`.
 - Docs: `ARES.sh` takes its options before the task (`./ARES.sh -b -p 8 solve`); the V&V index describes how to run
   and check every case; the flat-plate pages describe the TMR setup.
 

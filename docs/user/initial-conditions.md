@@ -22,8 +22,8 @@ phase    = air       ; optional — restricts the block to a named phase (blank 
 p        = 1.0e5     ; static pressure [Pa]
 T        = 555.0     ; static temperature [K]   (give T or h — see below)
 u        = 100.0     ; x-velocity [m/s]
-rhoK     = 2.25e-3   ; freestream rho*k       (two-equation models)
-rhoOmega = 6250.0    ; freestream rho*omega
+rhoK     = 1.41e-3   ; rho*k       (two-equation models): rho = 0.628 kg/m3, k = 2.25e-3 m2/s2
+rhoOmega = 3924.0    ; rho*omega   (omega = 6250 1/s)
 ```
 
 The optional `phase =` key restricts a block to a named phase; `type =` defaults to `homogeneous` (a uniform block). The remaining keys set the **thermodynamic state**, the **velocity**, and the **turbulence** start values.

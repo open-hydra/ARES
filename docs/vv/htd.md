@@ -119,7 +119,7 @@ The script reads:
 | `INPUT/thermo.dat` | The $(p,h)$ table, from which the bulk temperatures of ARES and SU2 are taken |
 | `reference/su2_field.txt` | SU2 reference field (nodal $x, r, \rho, u, v, p, T, h, \tilde\nu$, Tecplot ASCII); optional — without it the SU2 curves are left out |
 
-The script takes both profiles of ARES from `field.tec` alone (neither `wall.tec` nor `1d.dat`): the bulk temperature with the definitions of the shared **`extract1d`** tool (`test/common/Extract1D.f90`), the wall temperature by extrapolating linearly to the wall face the temperature of the two wall cells of each column, which matches the $T_w$ of `wall.tec` to 0.05 K. The case needs no `extract1d` step:
+The script takes both profiles of ARES from `field.tec` alone (not `wall.tec`): the bulk temperature with the definitions of the section-averaged quantities of `test/common/ares_sections.py`, the wall temperature by extrapolating linearly to the wall face the temperature of the two wall cells of each column, which matches the $T_w$ of `wall.tec` to 0.05 K:
 
 ```bash
 cd test/HTD
@@ -135,7 +135,7 @@ The script plots the bulk- and wall-temperature distributions along the tube aga
 
 The SU2 of this solution is patched. SU2 8.6 solves SA in non-conservative form: the convection of $\tilde\nu$ takes the volume flux $\mathbf{u}\cdot\mathbf{n}$ through the faces, so the discrete convection is $\mathbf{u}\cdot\nabla\tilde\nu + \tilde\nu\,\nabla\cdot\mathbf{u}$. In the heated flow at low Mach number $\nabla\cdot\mathbf{u} = -\mathbf{u}\cdot\nabla\rho/\rho > 0$ near the wall, and the extra term is a sink of $\tilde\nu$ there: less turbulence in the buffer layer, a hotter wall (peak of $T_w$ 477.3 K without the patch). The patch subtracts $\tilde\nu\,\nabla\cdot\mathbf{u}$, computed with the face velocities of the SA convection, so the convection is $\mathbf{u}\cdot\nabla\tilde\nu$ and SU2 solves the standard SA equation, the one ARES solves in conservation form for $\rho\tilde\nu$ (see the [SA transport equation](../theory/turbulence.md#transport-equation)).
 
-From the field the script takes $T_w$ as the temperature of the wall node of each axial column, and the bulk temperature with the same definition as `extract1d`: area-averaged pressure $p_b$, mass-averaged total enthalpy $h_{0,b}$, $h_b + \tfrac12 (G/\rho(p_b,h_b))^2 = h_{0,b}$, $T_b = T(p_b,h_b)$ from the table. (The mass-averaged temperature would be about 1.1 K higher at the outlet.)
+From the field the script takes $T_w$ as the temperature of the wall node of each axial column, and the bulk temperature with the same definition as for ARES: area-averaged pressure $p_b$, mass-averaged total enthalpy $h_{0,b}$, $h_b + \tfrac12 (G/\rho(p_b,h_b))^2 = h_{0,b}$, $T_b = T(p_b,h_b)$ from the table. (The mass-averaged temperature would be about 1.1 K higher at the outlet.)
 
 ---
 

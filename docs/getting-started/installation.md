@@ -3,7 +3,7 @@
 This document describes how to obtain and build **ARES**. The instructions describe the current `install.sh` script, the CMake configuration, and the Git submodule layout.
 
 !!! note
-    ARES has a dual nature: it is both a library and an executable. The installation process produces both the static library `libARES.a` and the main executable `bin/ARES`. If you only want to use ARES as a library, you can link against `libARES.a` without caring about the executable.
+    ARES has a dual nature: it is both a library and an executable. The build produces both the static library `libARESL.a` (CMake target `ARESL`) and the main executable `bin/ARES`. If you only want to use ARES as a library, you can link against `libARESL.a` without caring about the executable.
 
 ## Prerequisites
 
@@ -128,7 +128,7 @@ cmake .. \
 cmake --build . --parallel
 ```
 
-The resulting artifacts are placed in `build/` by default. The static library is `lib/libARES.a` and the main executable is `bin/ARES`.
+The build files are placed in `build/`: the static library is `build/src/lib/libARESL.a` and the Fortran modules are in `build/modules/`. The executables `ARES` and `DocGen` are written to `bin/` of the source tree, whatever the build folder.
 
 ## CMake presets
 
@@ -163,16 +163,11 @@ ARES can be built with support for TecIO, the library for writing Tecplot binary
 
 ## Library linking (advanced)
 
-To use ARES from an external Fortran program:
-
-```bash
-gfortran -I/path/to/ARES/include \
-         -L/path/to/ARES/lib \
-         -lARES \
-         your_program.f90 -o your_program
-```
-
-or, from a CMake project, add ARES as a sub-directory — the top-level `CMakeLists.txt` is written so that ARES can be embedded into a larger build (this is how the **Hydra** coupled solver consumes it).
+ARES has no install step: an external program uses the library where the build leaves it, `build/src/lib/libARESL.a`
+with the modules of `build/modules/`, and links the libraries it needs as well (ORION, OSLO, FiNeR; OpenMP and MPI when
+ARES was built with them). The simple route is CMake: add ARES as a sub-directory and link the target `ARESL::ARESL`,
+which brings those dependencies along — the top-level `CMakeLists.txt` is written so that ARES can be embedded into a
+larger build (this is how the **Hydra** coupled solver consumes it).
 
 ## Next steps
 

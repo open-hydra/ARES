@@ -9,7 +9,7 @@ This page documents the repository layout, the internal architecture of the ARES
 ```
 ARES/
 ├── CMakeLists.txt           # Top-level CMake build
-├── CMakePresets.json        # Developer presets (compilers, paths)
+├── CMakePresets.json        # Presets of the last install.sh build (compilers, paths; not versioned)
 ├── install.sh               # build / compile / update helper
 ├── mkdocs.yml               # Documentation site configuration
 │
@@ -17,7 +17,7 @@ ARES/
 │   ├── app/                 # Executables
 │   │   ├── main.f90         #   ARES solver entry point
 │   │   └── docgen.f90       #   Input-parameter documentation generator
-│   ├── lib/                 # ARES library (libARES)
+│   ├── lib/                 # ARES library (libARESL, target ARESL)
 │   │   ├── base/            #   Fundamental types, parameters, globals
 │   │   ├── config/          #   Input parsing, registry, setup assignment
 │   │   ├── diagnostic/      #   Residual monitoring
@@ -40,7 +40,7 @@ ARES/
 │   ├── OSLO/                #   ODE solver library, required by FLINT (release checked out by the configure)
 │   └── FiNeR/               #   INI file parser (Git submodule)
 │
-├── test/                    # Validation test suite (flat plates, HTD, Prt-correction, common/ tooling)
+├── test/                    # V&V cases (flat-plate-turbulent-tmr, HTD, Prt-correction, compressible-nozzle), CI tests, common/ tooling
 ├── cmake/                   # CMake modules (compiler flags, OpenMP/MPI)
 ├── bin/                     # Built executables (ARES, DocGen)
 └── build/                   # Build artefacts
@@ -67,7 +67,7 @@ Optional compile-time dependencies (TecIO, SUNDIALS, Cantera) are enabled via th
 
 ## Library Architecture
 
-The ARES library (`libARES`) is organised in layers; lower layers know nothing of higher layers.
+The ARES library (`libARESL`) is organised in folders by role. `base/` is a leaf, used by all the others; every other folder also reads the configuration objects of `config/Config_Types_m` (`obj_*`) and uses the MPI helpers of `parallel/`, which the diagram leaves out. Only `driver/` reads `input.ini` (`Read_Ini`, the registry) and calls `Assign_Setup`, which sets the schemes and the models up. `numerics/` and `physics/` call each other: the fluxes and the time step call the turbulence models, the models take the metrics and the ghost cells of `numerics/space`. `numerics/` also calls `io/` (the tables), `diagnostic/` and, in `Mod_Multigrid`, `Allocate_Block` of `driver/`, for the blocks of the coarse levels.
 
 ```mermaid
 graph TB
@@ -81,7 +81,14 @@ graph TB
     driver --> config
     driver --> io
     driver --> numerics
-    numerics --> physics
+    driver --> physics
+    config --> numerics
+    config --> physics
+    config --> io
+    numerics <--> physics
+    numerics --> io
+    io --> numerics
+    io --> physics
     config --> base
     io --> base
     numerics --> base
@@ -378,7 +385,7 @@ take the four triangles.
 | `HLLE` | `riemann_HLLE` | `Lib_Riemann_HLL.f90` |
 | `HLLC` | `riemann_HLLC` | `Lib_Riemann_HLL.f90` |
 | `HLLC Prec` | `riemann_HLLCprec` | `Lib_Riemann_HLL.f90` |
-| `HLLC Rotated` | `riemann_HLLCrot` | `Lib_Riemann_HLL.f90` |
+| `HLLC Rotated` | `riemann_HLLCHLLE` | `Lib_Riemann_HLL.f90` |
 
 ---
 
