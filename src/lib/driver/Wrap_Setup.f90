@@ -809,7 +809,7 @@ contains
           write(*,'(A,T35,A)') '   Wall distance', 'face-centre (nearest wall-face centre, legacy)'
         if (obj_rans%Prt_correction) &
           write(*,'(A,T35,A)') '   Prt correction', 'ON (rough-wall turbulent Prandtl)'
-        if (obj_rans%sst_asymptotic) &
+        if (obj_rans%SST .and. obj_rans%sst_asymptotic) &
           write(*,'(A,T35,A,I0,A)') '   Asymptotic wall omega', 'ON, first ', obj_rans%sst_asymptotic_cells, ' cell(s)'
       end if
       write(*,'(A,T35,A)') '   Equation of state', trim(eosword)

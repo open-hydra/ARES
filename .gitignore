@@ -30,3 +30,13 @@ site
 
 # The run folders of the CI tests (test/CMakeLists.txt)
 test/*/runs/
+
+# The case data of the validation cases: ATLAS writes them into fromATLAStoSolver/, ARES.sh copies them into INPUT/
+# (the files of INPUT/ already tracked, as those of compressible-nozzle, stay tracked); the logs of ARES.sh -b
+test/*/fromATLAStoSolver/
+test/*/INPUT/
+test/*/logfile
+test/*/.ID
+# The figures that the validation scripts of HTD and Prt-correction write: the docs keep them (docs/vv/img/)
+test/HTD/reference/*.png
+test/Prt-correction/reference/*.png

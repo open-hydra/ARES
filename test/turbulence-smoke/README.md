@@ -3,7 +3,7 @@
 CI tests `TurbulenceSmoke.<model>` (`docs/development/testing.md`): 300 iterations of each turbulence model on a coarse
 flat plate in air (40 x 32 cells, 1e5 Pa, 300 K, 70 m/s), started from a turbulent boundary layer. They check that the
 model runs (finite field, non-negative turbulence variables and mut, mut/mu between 5 and 1e4, falling residual), not
-its accuracy: that is `test/flat-plate-*`. `SAcomp` is left out: ARES refuses it at set-up.
+its accuracy: that is `test/flat-plate-turbulent-tmr`. `SAcomp` is left out: ARES refuses it at set-up.
 
 | Path | Content |
 |------|---------|

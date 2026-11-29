@@ -98,21 +98,23 @@ so the pairs $(\tilde\nu_w,\,y_n{=}0)$ and $(\tilde\nu_c,\,y_n{=}y_c)$ give an i
 equations  = navier-stokes
 turbulence = SA-rough
 
+[ARES-Turbulence]
+Prt            = 0.9
+Prt-correction = .true.          ; <-- the feature under test
+
 [ARES-Numerics]
 cfl                     = 0.2
 vnn                     = 0.2
 time-scheme             = RK2
-integration-variables   = prec
+integration-variables   = prec   ; constant density: the preconditioned update
+space-reconstruction    = MUSCL
+flux-limiter            = minmod
 riemann-solver          = HLLC Prec
 preconditioning-Uref    = 120.0
 preconditioning-eps-min = 0.1
 
-[ARES-Turbulence]
-Prt              = 0.9
-Prt-correction   = .true.        ; <-- the feature under test
-
 [GRIB-meshgen]
-type = 2Daxi                     ! axisymmetric pipe
+type = 2Daxi                     ! axisymmetric pipe: a wedge of 1 degree, one cell in k
 
 [ICB-Block1]
 p          = 18.0e5
@@ -120,6 +122,10 @@ h          = 1.1e5
 u          = 12.0
 rhoNuTilde = 1.0e-10
 ```
+
+The mesh, `MESH/mesh.tec`, has 120 × 28 cells; its axis nodes lie at a small radius, $10^{-6}$ of the radial size of
+the first cell, turned with the other nodes of their $k$ plane ($\mp 0.5^\circ$): the faces on the axis have an area,
+as ARES requires of a viscous run on a wedge ([Spatial Discretization](../theory/numerics.md#axisymmetric-wedge)).
 
 The wall is a **heated rough wall**: a prescribed heat flux plus a sand-grain roughness height.
 
@@ -130,8 +136,31 @@ q    = 3.0d6        ; wall heat flux [W/m²]
 ks   = 1.60d-4      ; sand-grain roughness height [m]
 ```
 
-!!! note "Constant-property real-fluid table"
-    Unlike the other cases, Prt-correction does **not** request a `[GPB]` real-fluid table from ATLAS. Instead `make-ares-table.py` builds a *constant-property* table (water, $\rho = 1002.4\ \mathrm{kg/m^3}$, constant $c_p$ and transport) in the ARES/ATLAS `(p,h)` table format. Holding the properties constant removes real-fluid variation from the comparison, so the only thing being tested is the **turbulent-Prandtl roughness correction** itself.
+The fluid is water at **constant properties**, a `(p,h)` table that ATLAS GPB writes with `thermo = constant`:
+$\rho$ [kg/m³], $c_p$ [J/(kg K)], $\mu$ [Pa s], $k = \mu c_p/\mathrm{Pr}$ with $\mathrm{Pr} = 6.033$ [W/(m K)] and the speed of
+sound $a$ [m/s] (ATLAS keeps an inline `;` comment inside the value: the comments of its sections go on lines of their
+own).
+
+```ini
+[GPB-Phase1]
+type   = real-fluid
+fluid  = water
+thermo = constant
+rho    = 1002.4
+cp     = 4148.3
+mu     = 8.9064e-4
+k      = 0.61240542217802
+a      = 1500.0
+pmin   = 1.0e5
+pmax   = 100.0e5
+Tmin   = 300.0
+Tmax   = 600.0
+NP     = 100
+NH     = 301
+```
+
+!!! note "Constant-property table"
+    Every property but the temperature is constant, and $T = T_{min} + h/c_p$ is linear in the enthalpy (GPB sets $h = 0$ at $T_{min}$), so the bilinear interpolation of ARES is exact on any grid. Holding the properties constant removes real-fluid variation from the comparison, so the only thing being tested is the **turbulent-Prandtl roughness correction** itself; $\mathrm{Pr} = 6.033$ is one of the Prandtl numbers at which the correction was calibrated. The density does not depend on $p$ or $h$: the case runs with the preconditioned update (`prec`, `HLLC Prec`).
 
 ---
 
@@ -139,13 +168,13 @@ ks   = 1.60d-4      ; sand-grain roughness height [m]
 
 ```bash
 cd test/Prt-correction
-python3 make-ares-table.py          # build the constant-property table
-./ARES.sh solve -b -p 4
-../common/extract1d OUTPUT/field.tec OUTPUT/wall.tec OUTPUT/1d.dat INPUT
+cp MESH/mesh.tec .
+ATLAS GPB ICB BCB                   # table, initial condition, boundary conditions -> fromATLAStoSolver/
+./ARES.sh -b -p 4 solve             # copies them into INPUT/ and runs
 python3 validate_Prt_correction.py
 ```
 
-`validate_Prt_correction.py` reads the section-averaged profiles in `OUTPUT/1d.dat` (produced with the shared `extract1d` tool (not shipped built: build it first from its source, `gfortran -O2 -J /tmp -o ../common/extract1d ../common/Extract1D.f90`)) and compares the run with the rough-pipe correlations of the reference paper (Latini, Fiore & Nasuti, *Aerosp. Sci. Technol.* **126** (2022) 107672), in the style of its Figs. 5 and 9. Two non-dimensional quantities are formed.
+`validate_Prt_correction.py` computes the section-averaged profiles from `OUTPUT/field.tec`, `OUTPUT/wall.tec` and the tables of `INPUT/`, with the shared module `test/common/ares_sections.py` (the definitions of `Extract1D.f90`, whose `1d.dat` it reproduces to the six digits that file prints: no `extract1d` step is needed), and compares the run with the rough-pipe correlations of the reference paper (Latini, Fiore & Nasuti, *Aerosp. Sci. Technol.* **126** (2022) 107672), in the style of its Figs. 5 and 9. Two non-dimensional quantities are formed.
 
 **Friction.** The numerical (validated, per-section) Darcy friction factor comes straight from the wall shear stress; the reference is the **Colebrook–White** correlation for rough pipes, evaluated at a single reference Reynolds number $Re_{ref}$ at the start of the developed region:
 
@@ -177,19 +206,19 @@ with $k_f = 5.19$ and the roughness Reynolds number $Re_{h_s} = Re\,(h_s/D)\sqrt
 
 ## Results
 
-Both figures are plotted against $x/D$ and saved into `test/Prt-correction/reference/`. The averages are taken in the developed region ($x \gtrsim 0.8\,L$), where the local Reynolds number sets the single reference value $Re_{ref}$.
+Both figures are plotted against $x/D$ and saved into `test/Prt-correction/reference/` (not versioned; those of this page are in `docs/vv/img/`); they come from the run of `input.ini` (7,000,000 iterations). The reference values are taken at the single Reynolds number $Re_{ref} = 2.74\times10^4$ of the station at $x = 0.9\,L$ ($x/D = 108$), the start of the developed region, where the values below are averaged; from $x/D \approx 40$ on the two ratios no longer change (within $5\times10^{-4}$).
 
 ### Friction
 
 ![Non-dimensional friction factor f_D/f_D,theo vs x/D](img/prt_cf.png){ width="640" }
 
-*`test/Prt-correction/reference/cf.png`.* Non-dimensional Darcy friction factor $f_D/f_{D,theo}$ (equivalently $c_f/c_{f,theo}$). The ratio is taken to the Colebrook–White value, so that correlation is the line at 1; the dashed line at $\approx0.95$ is the extrapolated CFD value of the reference paper. After the entrance region the ARES result (blue) settles onto that dashed line: the `SA-rough` model reproduces the rough-wall **friction** correctly — the easy half of the problem, where the equivalent sand-grain approach already works.
+*`cf.png`.* Non-dimensional Darcy friction factor $f_D/f_{D,theo}$ (equivalently $c_f/c_{f,theo}$). The ratio is taken to the Colebrook–White value, so that correlation is the line at 1; the dashed line at $\approx0.95$ is the extrapolated CFD value of the reference paper. After the entrance region the ARES result (blue) settles at $f_D/f_{D,theo} = 0.934$, 1.7% below that dashed line and 6.6% below Colebrook–White: the `SA-rough` model reproduces the rough-wall **friction** — the easy half of the problem, where the equivalent sand-grain approach already works.
 
 ### Heat transfer — the effect of the correction
 
 ![Non-dimensional Nusselt number Nu/Nu_theo vs x/D, with and without correction](img/prt_Nu.png){ width="640" }
 
-*`test/Prt-correction/reference/Nu.png`.* Non-dimensional Nusselt number $Nu/Nu_{theo}$. With the `Prt-correction` active, the ARES result (red) sits on the Dipprey–Sabersky target ($Nu/Nu_{theo}=1$, dotted). The dashed grey line marks the level the **uncorrected** SA would reach for this $h_s/D=0.08$ case ($\approx2.6$): without the $\Delta\mathrm{Pr}_t$ correction the heat transfer is over-predicted by roughly that factor. The distance the red curve drops below the dashed line is the whole point of the model.
+*`Nu.png`.* Non-dimensional Nusselt number $Nu/Nu_{theo}$. With the `Prt-correction` active, the ARES result (red) settles at $Nu/Nu_{theo} = 0.969$, 3% below the Dipprey–Sabersky target ($Nu/Nu_{theo}=1$, dotted). The dashed grey line marks the level the **uncorrected** SA would reach for this $h_s/D=0.08$ case ($\approx2.6$): without the $\Delta\mathrm{Pr}_t$ correction the heat transfer is over-predicted by roughly that factor. The distance the red curve drops below the dashed line is the whole point of the model.
 
 ---
 

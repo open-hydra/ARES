@@ -35,7 +35,7 @@ Give the **pressure** plus **either** the enthalpy **or** the temperature:
 - `p` + `h` → ARES stores $(p,h)$ directly, the natural real-fluid pair; $T$ is recovered from the table.
 - `p` + `T` → the enthalpy is obtained by inverting the $(p,h)$ table at the requested $T$.
 
-The bundled HTD case uses `p` + `h`; the flat plates use `p` + `T`.
+The bundled HTD case uses `p` + `h`; the flat plate (`test/flat-plate-turbulent-tmr`, whose `make_case.py` writes `ic.tec` without ATLAS) gives `p` + `T` and inverts the table the same way.
 
 ### Velocity
 

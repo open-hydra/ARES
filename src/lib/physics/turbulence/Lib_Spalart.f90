@@ -382,7 +382,7 @@ contains
 
     implicit none
     real(R8), intent(inout),  dimension(:) :: mitilde
-    if ( mitilde(1) < 1d-10 ) mitilde(1) = 1d-10
+    if ( mitilde(1) < 1d-8 ) mitilde(1) = 1d-8
 
   end subroutine Spalart_Enforce_Realizability
 

@@ -8,13 +8,94 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `test/flat-plate-turbulent-tmr`: the turbulent flat plate of the NASA TMR set up as the MOSE case of the same name:
+  SA, SST, Wilcox 2006 and SSG/LRR-omega on the three TMR grids 35x25, 69x49 and 137x97 (300,000 iterations each),
+  at 555 K and 1e5 Pa with a perfect gas of constant viscosity (the gas of MOSE: a (p,h) table of ATLAS GPB,
+  `thermo = custom`, committed with `tables/make_tables.sh`), the TMR free-stream turbulence, the practical omega wall value, RK3 with IRS 0.5 on the
+  flow equations, MUSCL van Leer and the point-implicit factor; HLLC and the primitive update for every model. The
+  inlet is the mass flux and the static temperature of the free stream (`404`: ARES has no inlet at total pressure
+  and temperature). `ARES.sh test` (full form), `testfast` (restarts from the stored 35x25 solutions), `solve <model>
+  <grid>`, with `-p`, `-j` (runs at a time), `-i`, `-b`; `make_case.py` writes the inputs of each run (no ATLAS);
+  `verify.py` gives, as in MOSE, the iterative error, observed order, grid limit and GCI of c_f(0.97), c_f(1.90) and
+  C_D, and the criteria against CFL3D, FUN3D and TAU. The docs (V&V, Testing, Quick Start, README) describe this
+  procedure. `reference/` holds the full form (`levels.json`, the twelve final wall outputs, the converged 35x25
+  fields, the SSG/LRR profile): the four models pass, with grid limits of c_f(0.97) 0.29 to 0.53 % above CFL3D on its
+  545x385 grid (SA: observed order 1.85, GCI 0.43 %), about 0.35 % above MOSE on every grid, as the flow outside the
+  boundary layer (0.19 % faster than in MOSE). The V&V page gives the tables and the figures.
 - CI tests on every pull request (`ctest -L ci`): CO2 shock tube, low-Mach cylinder, smoke runs of every turbulence model.
 - Manifold boundary `501`: outlet and inlet faces of a group joined by a lumped plenum, on any ranks; tests
   `Manifold`, `MPIManifold`. See [Boundary Conditions](docs/user/boundary-conditions.md#manifold).
+- HTD: SU2 field (`test/HTD/reference/su2_field.txt`: SU2 8.6 patched so that the convection of the SA variable is in
+  conservation form, the SA equation of ARES; peak of Tw 456.2 K, ARES 460.7 K, within 5.2 K of ARES along the heated
+  section); `validate_htd.py` overlays its wall and bulk temperatures on ARES and the experiment, and takes the ARES
+  profiles from `field.tec` / `wall.tec` (no `extract1d` step).
+- `test/common/ares_sections.py`: the section-averaged quantities of `Extract1D.f90` (bulk state, Dh, Re, Pr, wall
+  tau, qw, Tw, hs) computed from `field.tec`, `wall.tec` and `INPUT/`; it reproduces `1d.dat` to its six printed digits.
+- `point-implicit` for SSG/LRR (all its variants): the factor 1/(1 + dt d) on the increment of the six Reynolds
+  stresses and of omega, as for SA, SST and Wilcox 2006 (with `point-implicit = .true.` the set-up already said ON
+  for SSG/LRR, which ignored it). `k-energy-coupling` for SSG/LRR: the mean-flow energy gives up the source of k, half
+  the trace of the sources of the normal stresses, as MOSE always does (the stress tensor is the whole -rho R_ij anyway).
+- `ARES.sh solve` copies into `INPUT/` the files that ATLAS wrote into `fromATLAStoSolver/` after the last copy,
+  without the phase prefix: `ATLAS GPB ICB BCB` and `./ARES.sh solve` prepare and run a case.
 
 ### Changed
 
 - CI: one build (gfortran, OpenMP + MPI, RELEASE) followed by the tests, in place of four build-only jobs.
+- `ARES.sh solve` copies the solver `bin/ARES` into the case when it differs from the copy there (was: when newer, so
+  that a newer copy of another build stayed in use).
+- `validate_Prt_correction.py` reads `field.tec` / `wall.tec` through `ares_sections.py`: no validation script needs
+  `extract1d` any more.
+- `test/Prt-correction`: the constant-property water table comes from ATLAS GPB (`[GPB-Phase1]`, `thermo = constant`,
+  the same values as `make-ares-table.py` to machine precision, on 100 x 301 points in place of 600 x 600: every
+  property but T is constant and T is linear in h, so the interpolation is exact on any grid); the case is prepared
+  with `ATLAS GPB ICB BCB` as the other ATLAS cases. `input.ini`: `res-diter = 100` (the residual history of the
+  7e6 iterations was 1 GB). The figures (`docs/vv/img/prt_*.png`) come from the run of this
+  `input.ini`: in the developed region f_D/f_D,theo = 0.934 (the paper's extrapolated CFD 0.95) and
+  Nu/Nu_theo = 0.969 (Dipprey-Sabersky 1; the uncorrected SA about 2.6).
+- `test/Prt-correction` and `test/HTD`, `MESH/mesh.tec`: the axis nodes at 1e-6 of the radial size of the first cell
+  (one radius for the mesh, the nodes of the two HTD blocks on the axis coincide), turned with their k plane
+  (+-0.5 degrees); only those nodes moved. With the axis at 1e-8 m and the nodes of the two k planes in the same point,
+  the faces on the axis had zero area and the set-up stopped (`Check_Wedge_Axis`).
+- SA: the realizability floor of rho nu~, applied after every stage and to the initial condition, is 1e-8 in place of
+  1e-10 (MOSE keeps 1e-10).
+- `test/HTD`, `input.ini`: `cfl` and `vnn` 0.5 (were 0.3) and `iter-threshold = 4000000` (was 6000000), the settings of
+  the run of the figures; `sol-diter = 100000`, `shell-diter = 5000`; `[GPB-Phase1]` without `name`.
+- `test/HTD/ARES.sh` and `test/Prt-correction/ARES.sh` are links to `test/compressible-nozzle/ARES.sh`, one script for
+  the three ATLAS cases (the two copies had not taken the copy of `fromATLAStoSolver/` into `INPUT/`).
+- Docs: `ARES.sh` takes its options before the task (`./ARES.sh -b -p 8 solve`); the V&V index describes how to run
+  and check every case; the flat-plate pages describe the TMR setup.
+
+### Removed
+
+- `test/Prt-correction/make-ares-table.py`: the table comes from ATLAS GPB (`thermo = constant`).
+- `test/HTD/reference/field.szplt` and `test/Prt-correction/reference/field.szplt`: fields of older versions of ARES,
+  which no script read; the validation scripts read the `OUTPUT/` of a run.
+- `test/HTD/reference/*.png` and `test/Prt-correction/reference/*.png`: the figures that the validation scripts write
+  there are not versioned (`.gitignore`), as in MOSE the test folders keep only what the tests need; the docs keep
+  them in `docs/vv/img/`.
+- `test/flat-plate-SA`, `flat-plate-SST`, `flat-plate-Wilcox2006`, `flat-plate-SSGLRR` (one grid each, inputs from
+  ATLAS, real-fluid air at 300 K), `test/common/_fp_turb_common.py` and their figures `docs/vv/img/fp_*.png`: replaced
+  by `test/flat-plate-turbulent-tmr`. On them the preconditioned update (`prec`, `HLLC Prec`) settled into a limit
+  cycle near the wall and above the leading edge, while `prim` + `HLLC` converged, and without `point-implicit` omega
+  went negative in a few cells near the wall at every stage (the residuals stalled, the SST cf moved by about 0.6 %).
+
+### Fixed
+
+- `sst-asymptotic = .true.` with a model other than SST: the set-up turned it off, but the first reading of
+  `input.ini` during the run (every `ini-diter` iterations, 10000 by default) turned it on again, and every stage then
+  wrote the asymptotic omega into the second turbulence variable of the cells next to the walls: with SA past the
+  variables of the cell, into the pressure of the next cell along i; with SSG/LRR into v'v'; with Wilcox 2006 into
+  omega, with the beta_1 of SST. The option now acts with an SST model only, for the whole run.
+- `time-accurate` and `k-energy-coupling` are read at set-up only, as `irs-beta`: a new value at a reading of
+  `input.ini` during the run is ignored, with a warning. A change of `time-accurate` switched the stepping of the run
+  without the checks of the set-up (IRS stayed on in a time-accurate run), one of `k-energy-coupling` the source of k
+  in the energy equation and not the -2/3 rho k of the stress tensor, chosen at set-up.
+- The null type `0` of `bc.txt` is accepted again (1.0.0 stopped the set-up on it): no flux through the face, ghost
+  cells at the value of the cell. ATLAS BCB writes it for the faces 3 to 6 of a 2-D plane mesh that its input does not
+  name, the k faces of a 2-D case among them.
+- Supersonic inlet `405`: the message of a temperature outside the fluid tables gives the pressure of the line, and at
+  a pressure where the tables hold no temperature (their two rows around it have none in common) the message says so,
+  in place of a range of a single value.
 
 ## [1.0.0] - 2026-11-17
 

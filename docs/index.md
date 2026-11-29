@@ -37,9 +37,9 @@ from supercritical heat transfer to turbulent boundary layers.</p>
 git clone https://github.com/open-hydra/ARES.git
 cd ARES && ./install.sh build --compilers=gnu --use-openmp
 
-# run the turbulent flat plate
-cd test/Flat_Plate_SST
-./ARES.sh solve -p 4
+# run the turbulent flat plate (SST, 137x97 TMR grid)
+cd test/flat-plate-turbulent-tmr
+./ARES.sh -p 4 solve SST 137x97
 ```
 
 </div>

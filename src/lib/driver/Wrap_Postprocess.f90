@@ -6,6 +6,7 @@ module ARES_Wrap_Postprocess
   public :: ARES_postprocess
 
   logical, private :: irs_runtime_warned = .false.
+  logical, private :: time_accurate_warned = .false., k_energy_coupling_warned = .false.
   character(81), private :: RANS_shell_format  =    "('ARES | Iter =', i9, ' | Global iter =', i9, ' | Pressure residual =', E13.6)"
   character(69), private :: URANS_shell_format =    "('ARES | Iter =', i9, ' | Time =', E13.6,  ' | Delta t =', E13.6)"
   character(97), private :: RANS_shell_format_MG  = "('ARES Grid Level', i2, ' | Iter =', i9, ' | Global iter =', i9, ' | Pressure residual =', E13.6)"
@@ -349,6 +350,21 @@ contains
         obj_irs%beta = obj_irs%beta_setup
       endif
       obj_irs%enabled = obj_irs%at_setup
+      ! time-accurate and k-energy-coupling are taken at setup only, as irs-beta: the stepping of the run and the checks
+      ! of the setup (IRS, the turbulence sources) follow time-accurate, the stress tensor of the RANS model (Stress_Vector)
+      ! k-energy-coupling. A new value at this reading is ignored, with a warning, and the run keeps that of the setup
+      if ( obj_time_scheme%time_accurate .neqv. obj_time_scheme%time_accurate_setup ) then
+        if ( mpi_is_root .and. .not. time_accurate_warned ) write(*,'(A)') &
+          ' [WARNING] time-accurate is read at setup only: the new value is ignored'
+        time_accurate_warned = .true.
+        obj_time_scheme%time_accurate = obj_time_scheme%time_accurate_setup
+      endif
+      if ( obj_rans%k_energy_coupling .neqv. obj_rans%k_energy_coupling_setup ) then
+        if ( mpi_is_root .and. .not. k_energy_coupling_warned ) write(*,'(A)') &
+          ' [WARNING] k-energy-coupling is read at setup only: the new value is ignored'
+        k_energy_coupling_warned = .true.
+        obj_rans%k_energy_coupling = obj_rans%k_energy_coupling_setup
+      endif
     end if
     
 

@@ -84,6 +84,9 @@ contains
     else
       obj_time_scheme%n_rk = 1
     end if
+    ! time-accurate is taken here only, for the whole run: the stepping and the checks of the set-up (IRS, the turbulence
+    ! sources) follow it (ARES_postprocess keeps it at a reading of input.ini during the run)
+    obj_time_scheme%time_accurate_setup = obj_time_scheme%time_accurate
     ! IRS is on when irs-beta > 0; irs-beta is taken here only, for the whole run
     obj_irs%beta_setup = obj_irs%beta
     obj_irs%enabled = obj_irs%beta > 0d0

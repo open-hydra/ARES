@@ -130,13 +130,13 @@ contains
         do c = 1, ci+cii
           read( unitfile,*,iostat=ios )
         enddo
-      case(200, 300, 400) ! no property line
+      case(0, 200, 300, 400) ! no property line (0: the null type)
       case default
         ! A type ARES does not have: its property line, if any, would be counted as a record. At the end of the file
         ! (ios /= 0) ti is the type of the last record, already counted
         if ( ios == 0 ) then
           obj_io_bc%error_message = '[ERROR] Boundary file: record '//trim(str(.true.,n_proof+2))//' has type '// &
-            trim(str(.true.,ti))//', which is not a boundary type of ARES (101 102 103 104 200 201 300 301 302 400 '// &
+            trim(str(.true.,ti))//', which is not a boundary type of ARES (0 101 102 103 104 200 201 300 301 302 400 '// &
             '404 405 406 501)'
           close(unitfile)
           ios = 1
@@ -346,6 +346,12 @@ contains
           allocate ( bc(i) % Pg (1, 6) )
 
         ! ─────────────────────────────────────────────────────────────────────
+        ! Null type: no flux through the face, and ghost cells at the value of the cell (Fill_Ghost_Cell). The degenerate
+        ! faces of a direction of one cell (the k faces of a 2-D case); ATLAS writes it for a face its input does not name.
+        ! No property line
+        case(0)
+
+        ! ─────────────────────────────────────────────────────────────────────
         ! Axisymmetry
         case(200)
           if (level == 1) nper = nper + 1
@@ -423,14 +429,25 @@ contains
           if ( ios == 0 ) call Need_Direction ( i, bc(i)%type, nline, alpha_tok, beta_tok, bc(i)%alpha, bc(i)%beta )
           if ( ios == 0 ) then
             ! The pressure within the tables, then the temperature within those of the tables at that pressure
-            ! (Table_Bounds brings a temperature far below and far above to the two ends of that range)
+            ! (Table_Bounds brings a temperature far below and far above to the two ends of that range, Tq_lo and Tq_hi).
+            ! On tables whose two rows around p have no temperature in common (ok false) no state can be read at that p,
+            ! whatever T: the range Table_Bounds gives then is a single value, and the message says so instead
             call Need_In_Tables ( i, bc(i)%type, nline, bc(i)%pamb, 'p', plo, phi, 'pressures' )
             pq = bc(i)%pamb ; Tq_lo = -huge(1.0_R8)
             call Table_Bounds ( pq, Tq_lo, inside, ok )
             pq = bc(i)%pamb ; Tq_hi = huge(1.0_R8)
             call Table_Bounds ( pq, Tq_hi, inside, ok )
-            call Need_In_Tables ( i, bc(i)%type, nline, bc(i)%T0, 'T', Tq_lo, Tq_hi, &
-                                  'temperatures (at the p of the line)' )
+            if ( .not. ok ) then
+              write(msg,'(3A,I0,A,I0,A,ES12.5,A)') '[ERROR] ', trim(bc_name), ' line ', nline, ' (record ', i, &
+                ', type 405): at p = ', bc(i)%pamb, ' the fluid tables hold no temperature (their two rows around p '// &
+                'have no temperature in common)'
+              call mpi_stop_all ( trim(msg) )
+            else if ( .not. ( bc(i)%T0 >= Tq_lo .and. bc(i)%T0 <= Tq_hi ) ) then
+              write(msg,'(3A,I0,A,I0,A,ES12.5,A,ES12.5,A,ES12.5,A,ES12.5,A)') '[ERROR] ', trim(bc_name), ' line ', &
+                nline, ' (record ', i, ', type 405): T = ', bc(i)%T0, ' is outside the temperatures of the fluid '// &
+                'tables at the p of the line, p = ', bc(i)%pamb, ' (', Tq_lo, ' to ', Tq_hi, ')'
+              call mpi_stop_all ( trim(msg) )
+            end if
           end if
 
         ! ─────────────────────────────────────────────────────────────────────
@@ -475,7 +492,7 @@ contains
         ! types with one first, on the count of the records)
         case default
           write(msg,'(3A,I0,A,I0,A,I0,A)') '[ERROR] ', trim(bc_name), ' line ', nline, ' (record ', i, '): type ', &
-            bc(i)%type, ' is not a boundary type of ARES (101 102 103 104 200 201 300 301 302 400 404 405 406 501)'
+            bc(i)%type, ' is not a boundary type of ARES (0 101 102 103 104 200 201 300 301 302 400 404 405 406 501)'
           call mpi_stop_all ( trim(msg) )
 
       end select
