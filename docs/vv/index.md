@@ -127,7 +127,7 @@ The options go before the task. The run stops at `iter-threshold` iterations (ta
 pressure residual has fallen by `res-threshold`, and writes `OUTPUT/field.tec` and `OUTPUT/wall.tec`.
 
 **4. Check.** The verification script of the case reads `OUTPUT/field.tec`, `OUTPUT/wall.tec` and, for the pipe cases,
-the tables of `INPUT/`: there is no `extract1d` step and no `1d.dat`. It prints its error metrics, shows the figures
+the tables of `INPUT/`. It prints its error metrics, shows the figures
 and writes them into `reference/` (not versioned: copy them into `docs/vv/img/` to update these pages).
 
 | Case | `iter-threshold` | Check (from the case folder) | Passes when |
@@ -149,7 +149,7 @@ themselves: `ctest --test-dir build -L ci --output-on-failure` ([CI tests](../de
 - **Verification** checks that the equations are solved *correctly* — e.g. the skin friction of each turbulence model on the flat plate converges with the grid to the limit of the NASA TMR codes.
 - **Validation** checks that the *models* reproduce reference or experimental data — e.g. HTD matches measured pipe wall temperatures for supercritical hydrogen.
 
-Each case reads its `OUTPUT/`, compares against the `reference/` data (or against reference correlations / experimental points embedded in the script), and reports the error metrics. Every script reads only `OUTPUT/field.tec` and `OUTPUT/wall.tec` (and the tables of `INPUT/`): no case needs a `1d.dat`. The turbulent flat plate reads its twelve runs with the Tecplot reader of ORION; the pipe cases (`HTD`, `Prt-correction`) compute their section-averaged quantities — bulk temperature, wall temperature and heat flux, wall shear stress, hydraulic diameter, Re, Pr — with the definitions of `Extract1D.f90` (`test/common/ares_sections.py` for `Prt-correction`).
+Each case reads its `OUTPUT/`, compares against the `reference/` data (or against reference correlations / experimental points embedded in the script), and reports the error metrics. Every script reads only `OUTPUT/field.tec` and `OUTPUT/wall.tec` (and the tables of `INPUT/`). The turbulent flat plate reads its twelve runs with the Tecplot reader of ORION; the pipe cases (`HTD`, `Prt-correction`) compute their section-averaged quantities — bulk temperature, wall temperature and heat flux, wall shear stress, hydraulic diameter, Re, Pr — with the definitions of `test/common/ares_sections.py` (the module itself for `Prt-correction`).
 
 !!! note "Real-fluid tables and the analytic checks"
     The canonical turbulence references (NASA TMR) assume a calorically perfect gas. The flat plate runs one, with a constant viscosity (the gas of the MOSE case), as a real-fluid $(p,h)$ table on which the bilinear interpolation of ARES is exact or within $10^{-6}$, on the primitive variables with HLLC. The [HTD](htd.md) case instead uses the full real-fluid table, since the property variation *is* the physics under test.

@@ -95,11 +95,14 @@ ARES/
 ├── test/              # Verification & validation cases
 │   ├── flat-plate-turbulent-tmr/ # turbulent flat plate — SA, SST, Wilcox 2006, SSG-LRR on 3 NASA TMR grids
 │   ├── HTD/                  #   supercritical heat transfer (real-fluid)
-│   └── Prt-correction/       #   turbulent Prandtl correction
+│   ├── Prt-correction/       #   turbulent Prandtl correction
+│   ├── compressible-nozzle/  #   non-ideal supersonic nozzle (MDM)
+│   ├── real-fluid-shock-tube/, low-mach-cylinder/, manifold/, turbulence-smoke/  # CI tests (ctest -L ci)
+│   └── common/               #   shared validation tooling (ares_io.py, ares_sections.py)
 ├── docs/              # MkDocs documentation source
 ├── cmake/             # CMake modules
 ├── install.sh         # Build helper script
-├── CMakePresets.json
+├── CMakePresets.json  # written by install.sh build (not versioned)
 └── CMakeLists.txt
 ```
 

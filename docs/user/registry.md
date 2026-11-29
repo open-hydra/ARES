@@ -3,7 +3,7 @@
 This page is the reference for every `[ARES-*]` parameter. Its tables are the output of the `DocGen` tool (`src/app/docgen.f90`), which builds the registry from the same `Register_*` routines the solver uses at run time, in the order of registration; the notes between the tables are written by hand. To regenerate the tables, build and run `DocGen` (it writes `input-parameters.md`) and copy them over those of this page, keeping the notes.
 
 !!! note
-    Only the `[ARES-*]` solver sections are registered here. The pre-processing blocks (`[GRIB-*]`, `[GPB-*]`, `[ICB-*]`, `[BCB-*]`) are interpreted by ATLAS and are documented in the [Input File](input.md) page and the [ATLAS documentation](https://github.com/open-hydra/ATLAS).
+    Only the `[ARES-*]` solver sections are registered here. The pre-processing blocks (`[GPB-*]`, `[ICB-*]`, `[BCB-*]`) are interpreted by ATLAS and are documented in the [Input File](input.md) page and the [ATLAS documentation](https://github.com/open-hydra/ATLAS).
 
 ## ARES-Parameters
 
@@ -106,8 +106,8 @@ These keys are read for every run and used only when `turbulence` names a model.
 | Prt | 0.90 | > 0 | no | Turbulent Prandtl number |
 | Sct | 0.90 | > 0 | no | Turbulent Schmidt number |
 | point-implicit | .false. | logical | no | Point-implicit factor 1/(1 + dt d) on the increment of the turbulence equations, steady runs only (time-accurate runs: explicit sources, stiffness in the time step) |
-| wall-distance | exact | exact, face-centre | no | Wall distance of the turbulence models (yn, and the roughness of the nearest wall face): exact (minimum distance from the cell centre to the wall surface, NASA TMR) or face-centre (distance to the nearest centre of a wall face, as ARES did before the exact distance; kept to compare with the runs of that version: larger than the exact distance where the cell centre is not above a face centre, on skewed cells near the wall) |
 | omega-wall-bc | practical | practical, asymptotic | no | Omega wall condition for k-omega models and SSGLRR: Menter practical (60*nu/(beta1*y^2), beta1 of SST, for every model) or asymptotic (6*nu/(beta*y^2), the value of the y->0 limit set at the wall face, with the beta of the model, beta1 for SST and SSGLRR and beta0 for Wilcox2006; kept for comparison: practical is the wall condition of the references) |
+| wall-distance | exact | exact, face-centre | no | Wall distance of the turbulence models (yn, and the roughness of the nearest wall face): exact (minimum distance from the cell centre to the wall surface, NASA TMR) or face-centre (distance to the nearest centre of a wall face, as ARES did before the exact distance; kept to compare with the runs of that version: larger than the exact distance where the cell centre is not above a face centre, on skewed cells near the wall) |
 | sst-production | incompressible | incompressible, compressible | no | SST production (NASA TMR naming): incompressible (P = mu_t*S^2, SST-2003m) or compressible (P = tau_ij*du_i/dx_j, SST-2003e, as OpenFOAM kOmegaSST: adds -2/3*mu_t*divU^2 - 2/3*rho*k*divU, and -2/3*gamma*rho*omega*divU to the omega equation) |
 | k-energy-coupling | .false. | logical | no | SST, Wilcox2006, SSGLRR: k in the total energy, the full compressible RANS form of NASA TMR: -2/3*rho*k*delta_ij in the stress tensor of the momentum and energy equations (SSGLRR: the whole -rho*R_ij is there anyway), and the k-equation source (production - dissipation; SSGLRR: half the trace of the stress sources) taken from the mean-flow energy. .false. = TMR m/e variants. Read at setup only |
 | Prt-correction | .false. | logical | no | Turbulent-Prandtl correction for wall roughness (SA with -rough only) |

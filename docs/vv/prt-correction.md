@@ -113,9 +113,6 @@ riemann-solver          = HLLC Prec
 preconditioning-Uref    = 120.0
 preconditioning-eps-min = 0.1
 
-[GRIB-meshgen]
-type = 2Daxi                     ! axisymmetric pipe: a wedge of 1 degree, one cell in k
-
 [ICB-Block1]
 p          = 18.0e5
 h          = 1.1e5
@@ -174,7 +171,7 @@ ATLAS GPB ICB BCB                   # table, initial condition, boundary conditi
 python3 validate_Prt_correction.py
 ```
 
-`validate_Prt_correction.py` computes the section-averaged profiles from `OUTPUT/field.tec`, `OUTPUT/wall.tec` and the tables of `INPUT/`, with the shared module `test/common/ares_sections.py` (the definitions of `Extract1D.f90`, whose `1d.dat` it reproduces to the six digits that file prints: no `extract1d` step is needed), and compares the run with the rough-pipe correlations of the reference paper (Latini, Fiore & Nasuti, *Aerosp. Sci. Technol.* **126** (2022) 107672), in the style of its Figs. 5 and 9. Two non-dimensional quantities are formed.
+`validate_Prt_correction.py` computes the section-averaged profiles from `OUTPUT/field.tec`, `OUTPUT/wall.tec` and the tables of `INPUT/`, with the shared module `test/common/ares_sections.py`, and compares the run with the rough-pipe correlations of the reference paper (Latini, Fiore & Nasuti, *Aerosp. Sci. Technol.* **126** (2022) 107672), in the style of its Figs. 5 and 9. Two non-dimensional quantities are formed.
 
 **Friction.** The numerical (validated, per-section) Darcy friction factor comes straight from the wall shear stress; the reference is the **Colebrook–White** correlation for rough pipes, evaluated at a single reference Reynolds number $Re_{ref}$ at the start of the developed region:
 

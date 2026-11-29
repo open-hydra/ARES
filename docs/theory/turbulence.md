@@ -110,7 +110,7 @@ $$
 
 The ghost cell behind a viscous wall takes $2\tilde\nu_\text{wall} - \tilde\nu_\text{cell}$
 ([Wall ghost cells of the turbulence variables](#wall-ghost-cells-of-the-turbulence-variables)). Negative values are
-clipped: after every stage ARES keeps $\rho\tilde\nu \ge 10^{-8}$ (the realizability floor) and counts the cell
+clipped: after every stage ARES keeps $\rho\tilde\nu \ge 10^{-10}$ (the realizability floor) and counts the cell
 updates in which a stage made it negative ([Time-accurate runs](#time-accurate-runs-explicit-sources)).
 
 ### SA Variants

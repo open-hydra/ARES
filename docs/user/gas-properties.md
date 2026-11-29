@@ -24,7 +24,7 @@ Tmin  = 280.0          ; temperature range [K]
 Tmax  = 340.0
 NP    = 200            ; pressure grid points
 NH    = 200            ; enthalpy grid points
-model = coolprop       ; property backend (optional)
+thermo = coolprop      ; property backend (optional)
 ```
 
 | Key | Required | Meaning |
@@ -36,24 +36,26 @@ model = coolprop       ; property backend (optional)
 | `name` | — | Optional phase label; prefixes the generated files |
 | `NP` | — | Pressure grid points (default 200) |
 | `NH` | — | Enthalpy grid points (default 200) |
-| `model` | — | Property backend (default `coolprop`) |
+| `thermo` | — | Property backend (default `coolprop`); `model` is its former name, still read with a warning |
 
 ### Fluid and backend
 
-`fluid` names the substance; `model` chooses how its properties are evaluated:
+`fluid` names the substance; `thermo` chooses how its properties are evaluated:
 
-| `model` | Backend | Use |
-|---------|---------|-----|
-| `coolprop` (default) | CoolProp reference EOS | High-accuracy properties; the bundled cases use `air` and `parahydrogen` |
+| `thermo` | Backend | Use |
+|----------|---------|-----|
+| `coolprop` (default) | CoolProp reference EOS | High-accuracy properties: `parahydrogen` in [HTD](../vv/htd.md), `air` in the turbulence smoke tests |
 | `redlich-kwong` | Redlich–Kwong cubic EOS (Cantera) | Cubic-EOS approximation |
 | `peng-robinson` | Peng–Robinson cubic EOS (Cantera) | Cubic-EOS approximation |
+| `custom` | the `RealFluid` class of `custom.py`, in the case folder, that `fluid` names | A fluid of your own: the perfect gas of the [turbulent flat plate](../vv/2D-flat-plate-turbulent.md), MDM in the [NICFD nozzle](../vv/nicfd-nozzle.md) |
+| `constant` | the constant `cp`, `rho`, `mu`, `k` and `a` of the section (`fluid` is then a label) | A fluid without property variation, as the water of [Prt correction](../vv/prt-correction.md); its density is constant, so it runs with `integration-variables = prec` only |
 
 ### Table range
 
 ATLAS samples the fluid over $[p_\text{min},p_\text{max}]$ and the enthalpy band corresponding to $[T_\text{min},T_\text{max}]$, on an $N_P \times N_H$ grid, and writes the tables. The enthalpy bounds are computed from the corners $(T_\text{min},p_\text{min})$ and $(T_\text{max},p_\text{max})$, so the table is stored directly in $(p,h)$.
 
 !!! warning "Stay inside the table"
-    Properties are only valid inside the tabulated $(p,h)$ box, whose range ARES prints at loading (pressure, enthalpy, temperature). An initial condition with a cell outside it, or a temperature or a pressure of `bc.txt` outside it (302, 404, 405, 406), stops the set-up with the cell or the line. During the run a state within one table cell below $p_\text{min}$ or $h_\text{min}$ is extrapolated from the first cell; a state farther out, or at or beyond $p_\text{max}$ or $h_\text{max}$, stops the run with the cell and its state. The wall temperature of a heat-flux wall (301) or of a wall coupled to the solid by hydra (103, 104), and the ghost states of the walls, are brought within the tables instead (for the state of the gas only: the coupled wall keeps its temperature in the heat flux), and counted at the end of the run. Choose the range to comfortably bracket the expected flow states, transients included.
+    Properties are only valid inside the tabulated $(p,h)$ box, the one of the `[GPB-*]` block (the enthalpies of $T_\text{min}$ and $T_\text{max}$, above). An initial condition with a cell outside it, or a temperature or a pressure of `bc.txt` outside it (302, 404, 405, 406), stops the set-up with the cell or the line. During the run a state within one table cell below $p_\text{min}$ or $h_\text{min}$ is extrapolated from the first cell; a state farther out, or at or beyond $p_\text{max}$ or $h_\text{max}$, stops the run with the cell and its state. The wall temperature of a heat-flux wall (301) or of a wall coupled to the solid by hydra (103, 104), and the ghost states of the walls, are brought within the tables instead (for the state of the gas only: the coupled wall keeps its temperature in the heat flux), and counted at the end of the run. Choose the range to comfortably bracket the expected flow states, transients included.
 
 ### Resolution
 

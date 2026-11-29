@@ -123,12 +123,12 @@ Add the model name to the `turbulence` allowed list in `Register_Physics` so it 
 
 ## Layer Boundaries
 
-Respect the separation of layers (see [Code Structure](structure.md)):
+Keep the dependencies of the folders as they are (see [Code Structure](structure.md#library-architecture)):
 
-- **driver/** calls numerics, physics, and io — never config.
-- **numerics/** and **physics/** never call upward into driver.
-- **config/** configures numerics/physics but does not call driver.
-- **base/** is a leaf with no upward dependencies.
+- **base/** is a leaf: it uses no other folder.
+- **driver/** orchestrates: it alone reads `input.ini` (`Read_Ini`, the registry) and calls `Assign_Setup` of **config/**; no folder calls the wrappers of driver (`Mod_Multigrid` takes only `Allocate_Block` of `Mod_Allocate_Data`).
+- The other folders read the configuration through the objects of `config/Config_Types_m` (`obj_*`), never through the readers of `input.ini`.
+- **numerics/** and **physics/** call each other through the procedure pointers of `Mod_RANS` and the metric routines of `numerics/space`: a new model plugs into those pointers, not into the flux routines.
 
 ---
 

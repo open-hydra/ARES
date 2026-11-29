@@ -40,8 +40,7 @@ with correction the Nu falls back in line with the experimental correlations
 
 This script compares the ARES results (section-averaged data along x, computed
 from OUTPUT/field.tec and OUTPUT/wall.tec with the INPUT/ tables by
-test/common/ares_sections.py, the definitions of Extract1D: no 1d.dat is
-needed) with the theoretical correlations of the paper and with the
+test/common/ares_sections.py) with the theoretical correlations of the paper and with the
 REFERENCE values digitized from the article figures, producing two
 non-dimensional plots in the style of Fig. 5 / Fig. 9 of the paper:
 

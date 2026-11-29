@@ -14,8 +14,9 @@ test/
 ├── compressible-nozzle/       # non-ideal supersonic nozzle (MDM)
 ├── real-fluid-shock-tube/     # CI: CO2 shock tube
 ├── low-mach-cylinder/         # CI: preconditioning, CO2 cylinder
+├── manifold/                  # CI: manifold (501), CO2 duct cut in two
 ├── turbulence-smoke/          # CI: every turbulence model, 300 iterations
-└── common/                    # shared validation tooling (ares_io.py, ares_sections.py, Extract1D.f90)
+└── common/                    # shared validation tooling (ares_io.py, ares_sections.py)
 ```
 
 | Case | Verification script | What is checked |
@@ -29,8 +30,7 @@ See the [V&V section](../vv/index.md) for the worked cases.
 
 ### Shared tooling (`test/common/`)
 
-- **`ares_sections.py`** — section-averaged (1-D) quantities of a duct, one station per column of cells: bulk $p$, $h$, $T$, $\rho$, $U$, $c_p$, $\mu$, $k$ from the tables of `INPUT/`, hydraulic diameter, Re, Pr, and the wall shear stress, heat flux, temperature and roughness averaged on the wall faces. It reads `field.tec`, `wall.tec` and `INPUT/` only, with the definitions of `Extract1D.f90`, and reproduces its `1d.dat` to the six digits that file prints. Used by `validate_Prt_correction.py`; `validate_htd.py` computes its bulk temperature with the same definitions, from `field.tec` only (its wall temperature is extrapolated from the wall cells).
-- **`Extract1D.f90`** (built as `extract1d`) — the same section-averaged profiles written to a file, for inspection by hand: `extract1d field.tec wall.tec 1d.dat INPUT_folder`. No validation script reads `1d.dat`.
+- **`ares_sections.py`** — section-averaged (1-D) quantities of a duct, one station per column of cells: bulk $p$, $h$, $T$, $\rho$, $U$, $c_p$, $\mu$, $k$ from the tables of `INPUT/`, hydraulic diameter, Re, Pr, and the wall shear stress, heat flux, temperature and roughness averaged on the wall faces. It reads `field.tec`, `wall.tec` and `INPUT/` only. Used by `validate_Prt_correction.py`; `validate_htd.py` computes its bulk temperature with the same definitions, from `field.tec` only (its wall temperature is extrapolated from the wall cells).
 - **`ares_io.py`** — readers in the Python standard library: the $(p,h)$ table of ATLAS GPB, interpolated as ARES does, and the ASCII Tecplot solution. Used by the `make_case.py` of the CI cases and of `flat-plate-turbulent-tmr`.
 
 ---
@@ -43,6 +43,7 @@ and boundary conditions from ATLAS:
 ```
 HTD/
 ├── input.ini          # Solver (+ ATLAS pre-processing) configuration
+├── README.md          # The case, its setup, how to run and check it
 ├── ARES.sh            # Run script (compile / solve / kill); in HTD and Prt-correction a link to that of compressible-nozzle
 ├── MESH/mesh.tec      # Mesh (committed; copy it into the case folder before ATLAS)
 ├── fromATLAStoSolver/ # Case data written by ATLAS GPB, ICB, BCB (not versioned)
@@ -54,7 +55,8 @@ HTD/
 
 | File / dir | Purpose |
 |------------|---------|
-| `input.ini` | Solver (`[ARES-*]`) + ATLAS (`[GRIB/GPB/ICB/BCB]`) configuration |
+| `input.ini` | Solver (`[ARES-*]`) + ATLAS (`[GPB/ICB/BCB]`) configuration |
+| `README.md` | The case, its setup, how to run and check it |
 | `MESH/mesh.tec` | The case mesh, versioned with the case: copy it into the case folder before ATLAS |
 | `fromATLAStoSolver/` | Real-fluid table, initial condition, boundary conditions — written by `ATLAS GPB ICB BCB` (not versioned) |
 | `INPUT/` | The same files, copied by `ARES.sh solve` (the files ATLAS wrote after the last copy, without the phase prefix): ARES reads them here (not versioned) |
@@ -159,17 +161,17 @@ flowchart LR
     style Fail fill:#b71c1c,stroke:#ef9a9a,color:#fff
 ```
 
-Every verification script reads `OUTPUT/field.tec` and `OUTPUT/wall.tec` (and `INPUT/` for the tables) directly: no case needs an `extract1d` step.
+Every verification script reads `OUTPUT/field.tec` and `OUTPUT/wall.tec` (and `INPUT/` for the tables) directly.
 
 ---
 
 ## Adding a New Case
 
-1. Create a directory under `test/`.
-2. Provide an `input.ini` with both the `[ARES-*]` solver blocks and the `[GRIB/GPB/ICB/BCB]` pre-processing blocks.
+1. Create a directory under `test/`, with a `README.md`: the case, its setup, how to run and check it.
+2. Provide an `input.ini` with both the `[ARES-*]` solver blocks and the `[GPB/ICB/BCB]` pre-processing blocks of ATLAS, and the mesh in `MESH/mesh.tec`.
 3. Run the solver to generate a solution; save the trusted result (or an external reference) under `reference/`.
 4. Write a `validate_*.py` that reads `OUTPUT/field.tec` and `wall.tec`, compares the quantity of interest against `reference/`, and prints the error metrics and a PASS/FAIL verdict. Reuse the helpers in `test/common/` where possible: `ares_io.py` for the tables and the solutions, `ares_sections.py` for the section-averaged quantities of a duct.
-5. Copy `ARES.sh` from a sibling case (it is generic apart from the master path). A case of several runs (models, grids) can follow `flat-plate-turbulent-tmr`: `make_case.py` writes the inputs of each run, `ARES.sh test` runs them, `verify.py` checks them together.
+5. Link `ARES.sh` to that of `compressible-nozzle`, as `HTD` and `Prt-correction` do (`ln -s ../compressible-nozzle/ARES.sh`): it takes every path from the case folder. A case of several runs (models, grids) can follow `flat-plate-turbulent-tmr`: `make_case.py` writes the inputs of each run, `ARES.sh test` runs them, `verify.py` checks them together.
 
 !!! tip "Tables for isolating a model"
     ATLAS GPB writes simple fluids too: `thermo = constant` (the `cp`, `rho`, `mu`, `k`, `a` of the section; `Prt-correction`) and `thermo = custom` (a `RealFluid` class of `custom.py`, as the perfect gas of `flat-plate-turbulent-tmr/tables/`). The table of every case comes from a `[GPB-*]` section, written by ATLAS when the case is prepared or committed with the recipe that rebuilds it (`tables/`).
@@ -212,7 +214,7 @@ not its accuracy: that is the flat-plate validation. The run scripts list the me
 
 ## Unit Tests
 
-Building with `-DBASIC_TEST=ON` (CMake) compiles every `*.f90` / `*.F90` placed under `src/test/`: each file becomes a standalone executable linked against `libARES` (plus FiNeR, OSLO, ORION), written to `test/basic/<name>/<name>.exe`. The directory currently contains only the CMake scaffold — no unit tests are present; the suite above is validation-level.
+Building with `-DBASIC_TEST=ON` (CMake) compiles every `*.f90` / `*.F90` placed under `src/test/`: each file becomes a standalone executable linked against `libARESL` (plus FiNeR, OSLO, ORION), written to `test/basic/<name>/<name>.exe`. The directory currently contains only the CMake scaffold — no unit tests are present; the suite above is validation-level.
 
 ---
 

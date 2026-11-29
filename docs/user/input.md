@@ -143,13 +143,12 @@ a little beyond them blows up. Suggested values:
 
 ## Pre-processing sections (ATLAS)
 
-These define the case and are consumed by **ATLAS** to generate the `INPUT/` data. They are documented here because they live in the same file, but their full semantics belong to the [ATLAS documentation](https://github.com/open-hydra/ATLAS).
+These define the case and are consumed by **ATLAS** to generate the `INPUT/` data, with the mesh `mesh.tec` of the case folder. They are documented here because they live in the same file, but their full semantics belong to the [ATLAS documentation](https://github.com/open-hydra/ATLAS).
 
 | Section | Role |
 |---------|------|
-| `[GRIB-*]` | **GRI**d **B**lock — mesh generation (e.g. `method = gmsh`, a `.geo`/`.msh` input, or analytic surfaces) |
 | `[GPB-*]` | **G**as **P**roperty **B**lock — the real-fluid table: `type = real-fluid`, `fluid`, pressure/temperature range (`pmin/pmax/Tmin/Tmax`), and resolution (`NP × NH`) (see [Gas Properties](gas-properties.md)) |
-| `[ICB-*]` | **I**nitial **C**ondition **B**lock — the initial flow state per block (`p`, `T`, `u`, and the density-weighted turbulence variables `rhoK`/`rhoOmega` if applicable) (see [Initial Conditions](initial-conditions.md)) |
+| `[ICB-*]` | **I**nitial **C**ondition **B**lock — the initial flow state per block (`p`, `T` or `h`, `u`, and the density-weighted turbulence variables `rhoNuTilde`, `rhoK`/`rhoOmega` if applicable) (see [Initial Conditions](initial-conditions.md)) |
 | `[BCB-*]` | **B**oundary **C**ondition **B**lock — assigns a named boundary type to each of the six block faces (see [Boundary Conditions](boundary-conditions.md)) |
 
 A minimal real-fluid block:

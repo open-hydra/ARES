@@ -89,7 +89,7 @@ It takes the preconditioned flux `riemann-solver = HLLC Prec` (the set-up stops 
 Two keys, both in `[ARES-Numerics]`, ordered here from most robust to most accurate:
 
 - `space-reconstruction` — `first-order`/`none` is unconditionally the most forgiving; `MUSCL` is second order and what you want for the final answer.
-- `flux-limiter` — only read when `space-reconstruction = MUSCL`: specify one without the other and it is ignored with a warning, while MUSCL without a limiter silently falls back to Van Leer (also warned). `minmod` is the most dissipative and most robust; `vanalbada`, `vanleer` and `MC` sit in the middle; `superbee` is the sharpest and the most likely to ring. `LIMO3` is third-order in smooth regions.
+- `flux-limiter` — only read when `space-reconstruction = MUSCL`: specify one without the other and it is ignored with a warning, while MUSCL without a limiter falls back to Van Leer, also with a warning. `minmod` is the most dissipative and most robust; `vanalbada`, `vanleer` and `MC` sit in the middle; `superbee` is the sharpest and the most likely to ring. `LIMO3` is third-order in smooth regions.
 - `riemann-solver` — `Rusanov` is the most dissipative, `HLLE` and `PLLF` intermediate, `HLLC` the most accurate. `HLLC Rotated` helps on grid-aligned shocks (2-D meshes only).
 
 A reliable recipe for a case that will not start: run first-order until the field is established, then switch to `MUSCL` with `minmod`, and only then sharpen the limiter. Details in [Spatial Discretization](../theory/numerics.md) and [Riemann Solvers](../theory/riemann-solvers.md).
