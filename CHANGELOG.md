@@ -33,6 +33,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   stresses and of omega, as for SA, SST and Wilcox 2006 (with `point-implicit = .true.` the set-up already said ON
   for SSG/LRR, which ignored it). `k-energy-coupling` for SSG/LRR: the mean-flow energy gives up the source of k, half
   the trace of the sources of the normal stresses, as MOSE always does (the stress tensor is the whole -rho R_ij anyway).
+- `README.md` in `test/HTD`, `test/Prt-correction` and `test/common`, as in the other test folders: the case, its
+  setup, how to run and check it (for `common/`, its tools).
 - `ARES.sh solve` copies into `INPUT/` the files that ATLAS wrote into `fromATLAStoSolver/` after the last copy,
   without the phase prefix: `ATLAS GPB ICB BCB` and `./ARES.sh solve` prepare and run a case.
 
