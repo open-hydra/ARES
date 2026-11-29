@@ -20,6 +20,22 @@ the primitive update for every model.
 [Wilcox2006-klim-m](https://tmbwg.github.io/turbmodels/flatplate_w06.html) and
 [SSGLRR-RSM-w2012](https://tmbwg.github.io/turbmodels/flatplate_ssglrrrsm.html).
 
+
+## Summary
+
+| Model | Grid limit of $c_f(0.97)$ against CFL3D on its finest grid | Observed order | Verdict |
+|---|---|---|---|
+| SA | +0.45% | 1.85 | **Agrees**: near second order, GCI 0.43%; the limit lies above CFL3D by a little more than its uncertainty, within the margin of the setup |
+| SST | +0.29% | 1.31 | Agrees, but the grids are not fine enough to be conclusive |
+| Wilcox 2006 | +0.53% | 1.43 | Agrees, but the grids are not fine enough to be conclusive |
+| SSG/LRR-$\omega$ | +0.42% | 1.33 | Agrees, but the grids are not fine enough to be conclusive |
+
+The four models meet every criterion of the case (`verify.py`: PASS). On the finest grid ARES lies within the band
+of the two TMR codes, widened by the margin of the setup, for all four. The TMR codes themselves converge slowly on these grids with SST, Wilcox 2006 and
+SSG/LRR-$\omega$ (observed orders 0.56 to 2.06), so a low observed order is a property of the grids. The limits of
+the four models lie 0.29 to 0.53% above CFL3D, and the skin friction of ARES lies about 0.35% above that of MOSE on
+the same grids, for every model: the flow outside the boundary layer is faster in ARES ([below](#against-mose)).
+
 ---
 
 ## The case
@@ -199,11 +215,133 @@ purpose, run the full form again and store `RUN/reference/` in `reference/`.
 
 ## Results
 
-!!! note "Not yet run with this setup"
-    The full form has not been run yet with the setup above, so `reference/` holds only the TMR data
-    (`reference/tmr/`) and `testfast` waits for it. The tables of the results, the grid limits and the figures of this
-    page are those that `verify.py` prints and writes after the full form: copy the figures of `RUN/figures/` into
-    `docs/vv/img/`.
+The results of the full form stored in `reference/` (`levels.json`, the twelve final wall outputs, the converged
+35 × 25 fields and the SSG/LRR-$\omega$ profile): 300 000 iterations of each run, from the uniform field.
+`python3 -B verify.py --reference` prints these tables and makes these figures from them.
+
+### Skin friction on each grid
+
+$c_f(0.97) \times 10^3$. The last column compares the distance of ARES from the mean of the two TMR codes with the
+half-width of their band widened by $m\,c_f$ (criterion (1)).
+
+| Model | Grid | ARES | CFL3D | FUN3D / TAU | Distance vs half-width | Inside |
+|---|---|---|---|---|---|---|
+| SA | 35 × 25 | 2.59601 | 2.79569 | 2.66738 | 0.1355 vs 0.0771 | no |
+| | 69 × 49 | 2.68400 | 2.72835 | 2.69498 | 0.0277 vs 0.0301 | yes |
+| | **137 × 97** | 2.70841 | 2.71115 | 2.70215 | 0.0018 vs 0.0180 | **yes** |
+| SST | 35 × 25 | 2.37686 | 2.55183 | 2.51562 | 0.1569 vs 0.0419 | no |
+| | 69 × 49 | 2.56860 | 2.62625 | 2.60951 | 0.0493 vs 0.0341 | no |
+| | **137 × 97** | 2.64606 | 2.66477 | 2.65845 | 0.0156 vs 0.0296 | **yes** |
+| Wilcox 2006 | 35 × 25 | 2.43007 | 2.56221 | 2.56755 | 0.1348 vs 0.0270 | no |
+| | 69 × 49 | 2.61853 | 2.65134 | 2.66962 | 0.0420 vs 0.0353 | no |
+| | **137 × 97** | 2.68837 | 2.69148 | 2.69406 | 0.0044 vs 0.0282 | **yes** |
+| SSG/LRR-$\omega$ | 35 × 25 | 2.45635 | 2.62550 | 2.55474 (TAU) | 0.1338 vs 0.0599 | no |
+| | 69 × 49 | 2.60357 | 2.65419 | 2.63056 (TAU) | 0.0388 vs 0.0379 | no |
+| | **137 × 97** | 2.66221 | 2.67370 | 2.66745 (TAU) | 0.0084 vs 0.0298 | **yes** |
+
+Only the finest grid is required to pass. On the coarser grids the TMR codes also disagree with each other, by 4.7%
+with SA on the 35 × 25 grid.
+
+### Grid limit
+
+$c_f(0.97) \times 10^3$:
+
+| | SA | SST | Wilcox 2006 | SSG/LRR-$\omega$ |
+|---|---|---|---|---|
+| Observed order $p$ | 1.85 | 1.31 | 1.43 | 1.33 |
+| Limit | 2.71777 | 2.69855 | 2.72950 | 2.70105 |
+| GCI | 0.43% | 2.48% | 1.91% | 1.82% |
+| Uncertainty $U$ | 0.0118 | 0.0656 | 0.0514 | 0.0486 |
+| CFL3D, 545 × 385 | 2.70562 | 2.69085 | 2.71511 | 2.68987 |
+| FUN3D / TAU, 545 × 385 | 2.70541 | 2.69055 | 2.71770 | 2.69044 (TAU) |
+| Limit − CFL3D | +0.449% | +0.286% | +0.530% | +0.416% |
+| Used fraction of the allowed band $U + m\,c_{f,1}$ | 0.48 | 0.08 | 0.18 | 0.15 |
+
+On the same three grids the observed orders of the TMR codes are:
+
+| | SA | SST-Vm | Wilcox2006-klim-m | SSGLRR-RSM-w2012 |
+|---|---|---|---|---|
+| CFL3D | 1.97 | 0.95 | 1.15 | 0.56 |
+| FUN3D / TAU | 1.94 | 0.94 | 2.06 | 1.04 (TAU) |
+
+$c_f(1.90)$ and the drag coefficient also converge monotonically, with orders from 1.07 to 2.02. All runs are
+iteratively converged (criterion (d)): the largest iterative error of $c_f(0.97)$, $c_f(1.90)$ and $C_D$ is
+$5.1\times10^{-5}$ of the value (SA, 137 × 97, $c_f(1.90)$). The first cell lies at $y^+ \le 1.40$ on the 35 × 25
+grid, $\le 0.74$ on 69 × 49 and $\le 0.42$ on 137 × 97.
+
+### Against MOSE
+
+The same case in [MOSE](https://github.com/open-hydra/MOSE) (its V&V page `docs/vv/2D-flat-plate-turbulent-tmr.md`):
+
+| | SA | SST | Wilcox 2006 | SSG/LRR-$\omega$ |
+|---|---|---|---|---|
+| $c_f(0.97) \times 10^3$, 137 × 97: ARES / MOSE | 2.70841 / 2.69807 | 2.64606 / 2.63669 | 2.68837 / 2.67867 | 2.66221 / 2.65319 |
+| ARES − MOSE | +0.38% | +0.36% | +0.36% | +0.34% |
+| Limit: ARES / MOSE | 2.71777 / 2.70806 | 2.69855 / 2.69170 | 2.72950 / 2.71960 | 2.70105 / 2.68894 |
+| Observed order: ARES / MOSE | 1.85 / 1.81 | 1.31 / 1.26 | 1.43 / 1.43 | 1.33 / 1.38 |
+
+The difference is the same for the four models, which points to the mean flow rather than to the models. Outside the boundary layer
+($y = 0.1$, $x = 0.97$, 137 × 97 grid) ARES has $u/U_\infty$ = 1.0017 to 1.0018, MOSE 0.99984 to 0.99987 and CFL3D
+on the 545 × 385 grid 0.99852. With $c_f$ referred to $U_\infty$ scaling about as $u_e^2$, the 0.19% of $u_e$
+between ARES and MOSE is worth about 0.37% of $c_f$, the difference of the table (an estimate, not a measurement). The
+flow outside the layer is set by the boundaries, where the two codes differ: the inlet `404` at the mass flux and the
+static temperature (MOSE: `401` at the total pressure and temperature) and the implementation of the outlet `406` on
+the outflow and the top boundary.
+
+### Figures
+
+Left: $c_f(0.97)$ against the grid size $h = N^{-1/2}$ ($N$ the number of cells), ARES on its three grids with the
+limit and its uncertainty, and the TMR codes on their five grids. Right: $c_f$ along the plate, ARES on its three grids
+and the TMR codes on the 545 × 385 grid.
+
+![SA: c_f(0.97) against the grid size, and c_f along the plate](img/flat-plate-tmr-sa.svg){ width="800" }
+
+*Spalart–Allmaras.*
+
+![SST: c_f(0.97) against the grid size, and c_f along the plate](img/flat-plate-tmr-sst.svg){ width="800" }
+
+*SST (TMR data: SST-Vm).*
+
+![Wilcox 2006: c_f(0.97) against the grid size, and c_f along the plate](img/flat-plate-tmr-wilcox2006.svg){ width="800" }
+
+*Wilcox 2006 (TMR data: Wilcox2006-klim-m).*
+
+![SSG/LRR-omega: c_f(0.97) against the grid size, and c_f along the plate](img/flat-plate-tmr-ssglrr.svg){ width="800" }
+
+*SSG/LRR-ω (TMR data: SSGLRR-RSM-w2012, CFL3D and TAU).*
+
+### SSG/LRR-ω: velocity profile and Reynolds stresses
+
+![SSG/LRR-omega: u+ against CFL3D, and the Reynolds stresses in wall units](img/flat-plate-tmr-ssglrr-profile.svg){ width="800" }
+
+*SSG/LRR-ω on the 137 × 97 grid at $x = 0.951$ (the cell column nearest $x = 0.97$; first cell at $y^+ = 0.18$).
+Left: $u^+$ against CFL3D on the 545 × 385 grid. Right: the Reynolds stresses in wall units.*
+
+- The velocity profile $u^+$ differs from CFL3D by 1.2% RMS over $2 < y^+ < 1000$ (48 cells).
+- In the log layer ($50 < y^+ < 300$, 14 cells) the normal stresses are
+  $\overline{u'u'} : \overline{v'v'} : \overline{w'w'} = 0.908 : 0.437 : 0.656$ of $k$. An eddy-viscosity model would
+  give 2/3 to each: the anisotropy is what a Reynolds-stress model adds.
+- The shear stress is $-\overline{u'v'}/k = 0.305$, close to the value 0.31 of Bradshaw's relation that SST uses for
+  its constant $a_1$. MOSE gives the same four ratios.
+
+The TMR gives the Reynolds stresses of CFL3D and TAU only as contour plots, so they are not compared.
+
+---
+
+## Conclusions
+
+- **SA agrees with the TMR codes.** The observed order is 1.85, close to the formal 2, and the GCI is 0.43%. The
+  limit lies 0.45% above CFL3D, a little more than its uncertainty $U$ (0.43%): criterion (2) holds within the margin
+  of the differences from the TMR setup (the band is used to 0.48).
+- **SST, Wilcox 2006 and SSG/LRR-$\omega$ agree with the TMR codes, but not conclusively.** Both criteria pass, but
+  the observed orders (1.31 to 1.43) and GCIs (1.8 to 2.5%) show that the three grids are not in the asymptotic range
+  for these models. The criterion passes because the uncertainty is large, not because the limit is precise. The TMR
+  codes behave the same way on these grids.
+- **On the finest grid** ARES lies inside the band of the two TMR codes widened by $m\,c_f$ for every model, and with
+  SA inside the band itself (0.0018 against a half-width of 0.0045).
+- **The limits lie 0.29 to 0.53% above CFL3D for every model**, and ARES lies about 0.35% above MOSE on every grid:
+  the flow outside the boundary layer, 0.19% faster than in MOSE, is worth about that much (an estimate, not a
+  measurement).
 
 ---
 
@@ -213,3 +351,8 @@ purpose, run the full form again and store `RUN/reference/` in `reference/`.
 - The effect of the wall spacing ($y^+$ study of the TMR) is not run.
 - The SST and Wilcox 2006 variants differ from those of the TMR data, and their effect is not measured.
 - The Reynolds stresses of SSG/LRR-$\omega$ are not compared with the TMR codes, which give them only as contour plots.
+- The effect of the boundaries (`404` inlet, `406` outlet and top) on the flow outside the layer, and through it on
+  $c_f$, is estimated, not measured.
+- On the 35 × 25 grid the pressure residual stops falling 3.4 (SSG/LRR-ω) to 6.1 orders below its largest value and
+  oscillates there, but $c_f$ no longer changes (iterative error at most $1.5\times10^{-7}$ of the value). On the two
+  finer grids it falls by 7.1 to 10.2 orders.

@@ -198,7 +198,8 @@ With `-b` the task runs detached from the terminal: you can close it, or log out
 (the output of `verify.py` is also in `RUN/verify.log`, its figures in `RUN/figures/`); `./ARES.sh kill` stops it.
 
 `./ARES.sh -b -p 4 test SST` runs the three grids of SST only, and analyses them with the other models taken from
-the stored results in `reference/`. See
+the stored results in `reference/`. Without running anything, `python3 -B verify.py --reference` prints the tables
+and the criteria of the stored full form and writes its figures into `RUN/figures/`. See
 [Turbulent Flat Plate](../vv/2D-flat-plate-turbulent.md) for the criteria and the short form (`testfast`).
 
 ---

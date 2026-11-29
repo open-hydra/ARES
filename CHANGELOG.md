@@ -18,7 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   <grid>`, with `-p`, `-j` (runs at a time), `-i`, `-b`; `make_case.py` writes the inputs of each run (no ATLAS);
   `verify.py` gives, as in MOSE, the iterative error, observed order, grid limit and GCI of c_f(0.97), c_f(1.90) and
   C_D, and the criteria against CFL3D, FUN3D and TAU. The docs (V&V, Testing, Quick Start, README) describe this
-  procedure. The stored results of the full form (`reference/levels.json`, ...) are still to be produced.
+  procedure. `reference/` holds the full form (`levels.json`, the twelve final wall outputs, the converged 35x25
+  fields, the SSG/LRR profile): the four models pass, with grid limits of c_f(0.97) 0.29 to 0.53 % above CFL3D on its
+  545x385 grid (SA: observed order 1.85, GCI 0.43 %), about 0.35 % above MOSE on every grid, as the flow outside the
+  boundary layer (0.19 % faster than in MOSE). The V&V page gives the tables and the figures.
 - CI tests on every pull request (`ctest -L ci`): CO2 shock tube, low-Mach cylinder, smoke runs of every turbulence model.
 - Manifold boundary `501`: outlet and inlet faces of a group joined by a lumped plenum, on any ranks; tests
   `Manifold`, `MPIManifold`. See [Boundary Conditions](docs/user/boundary-conditions.md#manifold).

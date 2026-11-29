@@ -91,7 +91,8 @@ run uses the last build. With a build that links MPI, its runtime must be in the
 cd test/flat-plate-turbulent-tmr
 ./ARES.sh -b -p 4 -j 3 test     # full form: 4 models x 3 grids, 300,000 iterations each, then verify.py
 tail -f RUN/ARES.log            # the end of each run, then grid convergence, criteria, PASS/FAIL
-./ARES.sh -b testfast           # short form (once reference/ holds a full form): 5000 iterations per model
+./ARES.sh -b testfast           # short form: 5000 iterations per model from the stored 35x25 solutions
+python3 -B verify.py --reference # the tables and figures of the stored full form, without running ARES
 ```
 
 The options go before the task (`-p` threads per run, `-j` runs at a time, `-i` iterations, `-b` background,

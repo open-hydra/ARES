@@ -17,7 +17,7 @@ this file holds the setup of the runs, the acceptance procedure and how to run t
 | `MESH/` | the three grids of the TMR (`flatplate_clust2_*.p2dfmt`) |
 | `tables/` | the gas: `thermo.dat`, `transport.dat`, `phase.txt`, written by ATLAS GPB and committed, and the recipe that rebuilds them (`input.ini`, `custom.py`, `make_tables.sh`) |
 | `reference/tmr/` | the TMR data: $c_f$ along the plate, $c_f(0.97)$ on the grids, velocity profiles |
-| `reference/` | the stored results of the full form (`levels.json`, `wall-<model>-<grid>.tec`, `field-35x25-<model>.tec`, the SSG/LRR profile), written by `verify.py` into `RUN/reference/` and copied here |
+| `reference/` | the stored results of the full form (`levels.json`, `wall-<model>-<grid>.tec`, `field-35x25-<model>.tec`, the SSG/LRR profile), written by `verify.py` into `RUN/reference/` and copied here; `python3 -B verify.py --reference` gives the tables, criteria and figures of the documentation from them |
 | `RUN/` | the runs (not versioned) |
 
 ## Problem setup
@@ -102,10 +102,9 @@ The margin $m$ of the criteria below is for these differences, as in MOSE.
 - *Initial field.* MOSE holds the density that ATLAS ICB computed with $R = 287$ (0.6278084 kg/m³), ARES the temperature
   555 K with the $R$ of the gas (0.6278091 kg/m³): a difference of $10^{-6}$ in the start, not in the steady state.
 - *Residual.* The residual of `residual-history.dat` is that of the pressure (MOSE: the density).
-- *Not yet as in MOSE.* `reference/` holds no stored full form yet (MOSE: `levels.json`, the twelve wall outputs, the
-  converged 35 × 25 fields), so the short form waits for it; the short form is not registered in CTest (MOSE:
-  `FlatPlateTMR.<model>`, `FlatPlateTMR.Reference`, `FlatPlateTMRFull`). `ARES.sh` also has `-j`, `-b`, `-n`, `kill`
-  and runs `verify.py` at the end of `test` and `testfast`, which `MOSE.sh` does not.
+- *Not yet as in MOSE.* The short form is not registered in CTest (MOSE: `FlatPlateTMR.<model>`,
+  `FlatPlateTMR.Reference`, `FlatPlateTMRFull`). `ARES.sh` also has `-j`, `-b`, `-n`, `kill` and runs `verify.py` at
+  the end of `test` and `testfast`, which `MOSE.sh` does not.
 
 ## Grids
 
