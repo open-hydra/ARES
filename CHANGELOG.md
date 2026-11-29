@@ -11,6 +11,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CI tests on every pull request (`ctest -L ci`): CO2 shock tube, low-Mach cylinder, smoke runs of every turbulence model.
 - Manifold boundary `501`: outlet and inlet faces of a group joined by a lumped plenum, on any ranks; tests
   `Manifold`, `MPIManifold`. See [Boundary Conditions](docs/user/boundary-conditions.md#manifold).
+- HTD: SU2 field (`test/HTD/reference/su2_field.txt`: SU2 8.6 patched so that the convection of the SA variable is in
+  conservation form, the SA equation of ARES; peak of Tw 456.2 K, ARES 460.7 K, within 5.2 K of ARES along the heated
+  section); `validate_htd.py` overlays its wall and bulk temperatures on ARES and the experiment, and takes the ARES
+  profiles from `field.tec` / `wall.tec` (no `extract1d` step).
+- `test/common/ares_sections.py`: the section-averaged quantities of `Extract1D.f90` (bulk state, Dh, Re, Pr, wall
+  tau, qw, Tw, hs) computed from `field.tec`, `wall.tec` and `INPUT/`; it reproduces `1d.dat` to its six printed digits.
 - `point-implicit` for SSG/LRR (all its variants): the factor 1/(1 + dt d) on the increment of the six Reynolds
   stresses and of omega, as for SA, SST and Wilcox 2006 (with `point-implicit = .true.` the set-up already said ON
   for SSG/LRR, which ignored it). `k-energy-coupling` for SSG/LRR: the mean-flow energy gives up the source of k, half
@@ -23,10 +29,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CI: one build (gfortran, OpenMP + MPI, RELEASE) followed by the tests, in place of four build-only jobs.
 - `ARES.sh solve` copies the solver `bin/ARES` into the case when it differs from the copy there (was: when newer, so
   that a newer copy of another build stayed in use).
+- `validate_Prt_correction.py` reads `field.tec` / `wall.tec` through `ares_sections.py`: no validation script needs
+  `extract1d` any more.
+- `test/Prt-correction`: the constant-property water table comes from ATLAS GPB (`[GPB-Phase1]`, `thermo = constant`,
+  the same values as `make-ares-table.py` to machine precision, on 100 x 301 points in place of 600 x 600: every
+  property but T is constant and T is linear in h, so the interpolation is exact on any grid); the case is prepared
+  with `ATLAS GPB ICB BCB` as the other ATLAS cases. `input.ini`: `res-diter = 100` (the residual history of the
+  7e6 iterations was 1 GB).
+- `test/Prt-correction` and `test/HTD`, `MESH/mesh.tec`: the axis nodes at 1e-6 of the radial size of the first cell
+  (one radius for the mesh, the nodes of the two HTD blocks on the axis coincide), turned with their k plane
+  (+-0.5 degrees); only those nodes moved. With the axis at 1e-8 m and the nodes of the two k planes in the same point,
+  the faces on the axis had zero area and the set-up stopped (`Check_Wedge_Axis`).
 - SA: the realizability floor of rho nu~, applied after every stage and to the initial condition, is 1e-8 in place of
   1e-10 (MOSE keeps 1e-10).
+- `test/HTD`, `input.ini`: `cfl` and `vnn` 0.5 (were 0.3) and `iter-threshold = 4000000` (was 6000000), the settings of
+  the run of the figures; `sol-diter = 100000`, `shell-diter = 5000`; `[GPB-Phase1]` without `name`.
 - `test/HTD/ARES.sh` and `test/Prt-correction/ARES.sh` are links to `test/compressible-nozzle/ARES.sh`, one script for
   the three ATLAS cases (the two copies had not taken the copy of `fromATLAStoSolver/` into `INPUT/`).
+
+### Removed
+
+- `test/Prt-correction/make-ares-table.py`: the table comes from ATLAS GPB (`thermo = constant`).
+- `test/HTD/reference/field.szplt` and `test/Prt-correction/reference/field.szplt`: fields of older versions of ARES,
+  which no script read; the validation scripts read the `OUTPUT/` of a run.
 
 ### Fixed
 

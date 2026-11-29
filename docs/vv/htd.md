@@ -67,8 +67,8 @@ equations  = navier-stokes
 turbulence = SA
 
 [ARES-Numerics]
-cfl                     = 0.3
-vnn                     = 0.3
+cfl                     = 0.5
+vnn                     = 0.5
 time-scheme             = RK3
 integration-variables   = prec
 riemann-solver          = HLLC Prec
@@ -80,7 +80,6 @@ Prt = 0.9
 
 [GPB-Phase1]
 type  = real-fluid
-name  = parahydrogen
 fluid = parahydrogen
 pmin  = 30.0e5    ; minimum pressure [Pa]
 pmax  = 80.0e5    ; maximum pressure [Pa]
@@ -90,7 +89,7 @@ NP    = 800       ; pressure grid points
 NH    = 800       ; enthalpy grid points
 ```
 
-The geometry is a two-block axisymmetric pipe: an **adiabatic entrance** block develops the flow, and a **heated** block applies the wall heat flux. The cryogenic supercritical inflow and the high back pressure are:
+The geometry is a two-block axisymmetric pipe: an **adiabatic entrance** block develops the flow, and a **heated** block applies the wall heat flux. The mesh, `MESH/mesh.tec` (30 + 100 cells along the pipe, 96 across, a wedge of 1 degree), has its axis nodes at a small radius, $10^{-6}$ of the radial size of the first cell, turned with the other nodes of their $k$ plane ($\mp 0.5^\circ$): the faces on the axis have an area, as ARES requires of a viscous run on a wedge ([Spatial Discretization](../theory/numerics.md#axisymmetric-wedge)). The cryogenic supercritical inflow and the high back pressure are:
 
 ```ini
 [inflow]
@@ -116,37 +115,37 @@ The script reads:
 
 | Input | Content |
 |-------|---------|
-| `OUTPUT/1d.dat` | Section-averaged 1-D profiles ($x$, $T_w$, $T$, …) extracted from the 2-D solution |
-| `INPUT/thermo.dat` | The $(p,h)$ table, used for the optional bulk-temperature cross-check |
+| `OUTPUT/field.tec` | The 2-D solution: bulk and wall temperature of each axial station (column of cells) |
+| `INPUT/thermo.dat` | The $(p,h)$ table, from which the bulk temperatures of ARES and SU2 are taken |
+| `reference/su2_field.txt` | SU2 reference field (nodal $x, r, \rho, u, v, p, T, h, \tilde\nu$, Tecplot ASCII); optional — without it the SU2 curves are left out |
 
-`OUTPUT/1d.dat` is produced by the shared **`extract1d`** tool (`test/common/Extract1D.f90`), which extracts wall and bulk 1-D profiles from `field.tec` / `wall.tec` using the real-fluid tables.
-
-The tool is not shipped built: build it from its source before the first use (any Fortran compiler, no library):
-
-```bash
-gfortran -O2 -J /tmp -o ../common/extract1d ../common/Extract1D.f90
-```
-
-Then:
+The script takes both profiles of ARES from `field.tec` alone (neither `wall.tec` nor `1d.dat`): the bulk temperature with the definitions of the shared **`extract1d`** tool (`test/common/Extract1D.f90`), the wall temperature by extrapolating linearly to the wall face the temperature of the two wall cells of each column, which matches the $T_w$ of `wall.tec` to 0.05 K. The case needs no `extract1d` step:
 
 ```bash
 cd test/HTD
-./ARES.sh solve -b -p 8                                          # long run; iter-threshold = 6,000,000
-../common/extract1d OUTPUT/field.tec OUTPUT/wall.tec OUTPUT/1d.dat INPUT
-cd reference && python3 validate_htd.py                          # overlays ARES on the NASA data
+./ARES.sh -b -p 8 solve                                          # long run; iter-threshold = 4,000,000
+cd reference && python3 validate_htd.py                          # overlays ARES and SU2 on the NASA data
 ```
 
-The script plots the bulk- and wall-temperature distributions along the tube against the experimental points; the HTD wall-temperature peak in the heated section is the feature under test.
+The script plots the bulk- and wall-temperature distributions along the tube against the experimental points; the HTD wall-temperature peak in the heated section is the feature under test. It also prints, for ARES and SU2, the peak of $T_w$ and the RMS differences of $T_w$ and $T_b$ from the twelve experimental stations.
+
+### SU2 reference
+
+`reference/su2_field.txt` is a solution of the same case computed with SU2 8.6 and CoolProp: RANS SA (SA-noft2, with the convection of $\tilde\nu$ in conservation form, below), $Pr_t=0.9$, HLLC with MUSCL reconstruction (van Albada limiter, `VAN_ALBADA_EDGE`), implicit Euler, CoolProp HEOS equation of state and transport, on the ARES mesh converted to nodes, with the same back pressure and wall heat flux and a Riemann inflow at the density and velocity of the ARES inlet ($\rho=64.371$ kg/m³, $V=42.581$ m/s). It was started from the ARES solution and converged to $\mathrm{rms}[\rho] = 10^{-8.74}$; in the last iterations the peak of $T_w$ moved by 0.002 K every 100 iterations. SU2 stores conservative variables; $p$, $T$ and $h$ were obtained from $(\rho, e)$ with CoolProp, and $h$ is written in the reference of the GPB tables ($h=0$ at `Tmin`, `pmin` of `[GPB-Phase1]`), so it can be used with `INPUT/thermo.dat`.
+
+The SU2 of this solution is patched. SU2 8.6 solves SA in non-conservative form: the convection of $\tilde\nu$ takes the volume flux $\mathbf{u}\cdot\mathbf{n}$ through the faces, so the discrete convection is $\mathbf{u}\cdot\nabla\tilde\nu + \tilde\nu\,\nabla\cdot\mathbf{u}$. In the heated flow at low Mach number $\nabla\cdot\mathbf{u} = -\mathbf{u}\cdot\nabla\rho/\rho > 0$ near the wall, and the extra term is a sink of $\tilde\nu$ there: less turbulence in the buffer layer, a hotter wall (peak of $T_w$ 477.3 K without the patch). The patch subtracts $\tilde\nu\,\nabla\cdot\mathbf{u}$, computed with the face velocities of the SA convection, so the convection is $\mathbf{u}\cdot\nabla\tilde\nu$ and SU2 solves the standard SA equation, the one ARES solves in conservation form for $\rho\tilde\nu$ (see the [SA transport equation](../theory/turbulence.md#transport-equation)).
+
+From the field the script takes $T_w$ as the temperature of the wall node of each axial column, and the bulk temperature with the same definition as `extract1d`: area-averaged pressure $p_b$, mass-averaged total enthalpy $h_{0,b}$, $h_b + \tfrac12 (G/\rho(p_b,h_b))^2 = h_{0,b}$, $T_b = T(p_b,h_b)$ from the table. (The mass-averaged temperature would be about 1.1 K higher at the outlet.)
 
 ---
 
 ## Results
 
-`validate_htd.py` overlays the ARES profiles (black line) on the NASA TN D-3095 measurements (red circles) and writes the figures into `test/HTD/reference/`.
+`validate_htd.py` overlays the ARES profiles (black line) and the SU2 field (blue dashed line) on the NASA TN D-3095 measurements (red circles) and writes the figures into `test/HTD/reference/`.
 
 ### Bulk temperature
 
-![Bulk temperature along the tube: ARES vs NASA experiment](img/htd_Tbulk.png){ width="600" }
+![Bulk temperature along the tube: ARES and SU2 vs NASA experiment](img/htd_Tbulk.png){ width="600" }
 
 *`test/HTD/reference/Tbulk.png`.* Mixed-mean (bulk) temperature along the heated tube. It rises smoothly from the cryogenic inlet (~31 K) as the wall heat flux adds enthalpy, following $h_b(x)=h_{in}+\tfrac{4q_w}{GD}x$ (then inverted on the real-fluid table). The agreement with the twelve experimental stations is essentially exact — a direct check that the $(p,h)$ table and the energy balance are consistent.
 
@@ -156,8 +155,20 @@ The script plots the bulk- and wall-temperature distributions along the tube aga
 
 *`test/HTD/reference/Twall.png`.* Wall temperature along the tube. The sharp **peak** of the experiment ($T_w\approx380$ K at $x\approx0.127$ m) is the **heat-transfer deterioration**: where the near-wall fluid crosses the pseudo-critical line the local heat-transfer coefficient collapses and, at fixed wall heat flux, $T_w$ overshoots before recovering downstream. It can only be captured with the full real-fluid EOS.
 
-!!! warning "The figure is of an earlier version"
-    The figure and `test/HTD/reference/field.szplt` were made before ARES took the standard form of the Spalart–Allmaras equation of the NASA TMR (the term $-(\nu+\tilde\nu)\,\nabla\rho\cdot\nabla\tilde\nu/\sigma$ of the [SA diffusion](../theory/turbulence.md#transport-equation)), and show a peak of about 410 K near $x\approx0.1$ m. With the standard form the peak rises by about 45 K, and the RMS difference of $T_w$ from the experiment grows from 16.7 K to 40.3 K: the standard SA over-predicts the peak of this case. The figure and the reference are to be made again with the current version.
+| | Peak of $T_w$ | RMS of $T_w$ − experiment | RMS of $T_b$ − experiment |
+|---|---|---|---|
+| ARES | 460.7 K at $x=0.098$ m | 41.5 K | 0.24 K |
+| SU2 | 456.2 K at $x=0.096$ m | 39.6 K | 0.24 K |
+
+SU2 lies on ARES along the whole heated section: beyond the first heated face of ARES its wall temperature differs by at most 5.2 K (RMS 1.9 K, 1.5 K lower on average), the bulk temperature by at most 0.18 K. At the first face ($x=0.0023$ m) the difference is 23 K: there the SU2 curve is interpolated between the node at $x=0$, where the heating starts, and the next one. Two codes with different discretizations, thermodynamics (table and CoolProp) and convergence (explicit with preconditioning, implicit without) giving the same peak say that its 80 K over-prediction comes from the SA model, not from the numerics of ARES.
+
+!!! note "Figure"
+    The ARES curve of the figures comes from a run of `input.ini` (`cfl = 0.5`, `diffusive-metric = stencil`, the
+    default, 4,000,000 iterations); the repository holds no ARES field of the case, and `validate_htd.py` reads that of
+    a run, in `OUTPUT/`. Before ARES took the standard form of the Spalart–Allmaras equation of the NASA TMR (the term
+    $-(\nu+\tilde\nu)\,\nabla\rho\cdot\nabla\tilde\nu/\sigma$ of the [SA diffusion](../theory/turbulence.md#transport-equation))
+    the peak was about 410 K near $x\approx0.1$ m (RMS difference 16.7 K). With the standard form it rises by about
+    45 K: the standard SA over-predicts the peak of this case.
 
 ---
 
@@ -166,9 +177,10 @@ The script plots the bulk- and wall-temperature distributions along the tube aga
 - The **real-fluid $(p,h)$ tables** under steep property variation near the pseudo-critical line.
 - The **low-Mach preconditioned** scheme on a genuine internal flow.
 - The wall-heating boundary condition, and the location of the **wall-temperature peak** of heat-transfer deterioration (its height is over-predicted by the standard SA, above).
+- Agreement with an independent code (SU2) on the same mesh and SA equation: wall temperature within 5.2 K, bulk temperature within 0.18 K.
 
 !!! warning "Long run"
-    HTD is a deep-convergence case (`iter-threshold = 6,000,000`, `cfl = 0.3`). Run it in the background and monitor `logfile`.
+    HTD is a deep-convergence case (`iter-threshold = 4,000,000`, `cfl = 0.5`). Run it in the background and monitor `logfile`.
 
 ---
 

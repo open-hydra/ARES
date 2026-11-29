@@ -13,19 +13,20 @@ Reference:
 Test case (axisymmetric, uniformly heated channel, high roughness) -- Prt-correction2:
   - Real fluid: water (Pr ~ 6.033)
   - Re (nominal, inlet) ~ 2.7356e4   [paper Sec.4.1; constant-property table]
-  - hs/D = 0.08   (relative roughness, equivalent sand grain; read from 1d.dat)
+  - hs/D = 0.08   (relative roughness, equivalent sand grain; 'hs' of wall.tec)
   - inlet pressure p ~ 18 bar, imposed wall heat flux q_w = 3 MW/m^2
   Corresponds to the calibration point of Fig. 9(a)/Fig.15 of the paper.
 
 NOTE on the Reynolds number:
-  The case runs on a constant-property table (make-ares-table.py), so the
-  local Re in 1d.dat stays close to its inlet value.  The reference
+  The case runs on a constant-property table (ATLAS GPB, thermo = constant,
+  [GPB-Phase1] of input.ini), so the local section Re stays close to its
+  inlet value.  The reference
   correlations (Colebrook, Dipprey-Sabersky) are evaluated at a SINGLE
   Reynolds number: the value taken
   at the smallest x of the region used for the correlations, i.e. the start of
   the developed region (x >= 0.8 L).  All reference quantities are therefore
-  single scalars (horizontal lines); the per-section f_D and Nu coming from the
-  1D file are what gets validated against them.  The Darcy friction factor of
+  single scalars (horizontal lines); the per-section f_D and Nu of the
+  solution are what gets validated against them.  The Darcy friction factor of
   the reference is computed with Colebrook-White (Eq.9) only.
 
 The model ("THRC", thermal high-roughness correction) introduces a local
@@ -37,8 +38,10 @@ hs/D: ~2.2x at hs/D=0.04 up to >4x at hs/D=0.21, Fig.5 of the EUCASS paper);
 with correction the Nu falls back in line with the experimental correlations
 (Dipprey-Sabersky), i.e. Nu/Nu_theo ~ 1.
 
-This script compares the ARES results (file OUTPUT/1d.dat, section-averaged
-data along x) with the theoretical correlations of the paper and with the
+This script compares the ARES results (section-averaged data along x, computed
+from OUTPUT/field.tec and OUTPUT/wall.tec with the INPUT/ tables by
+test/common/ares_sections.py, the definitions of Extract1D: no 1d.dat is
+needed) with the theoretical correlations of the paper and with the
 REFERENCE values digitized from the article figures, producing two
 non-dimensional plots in the style of Fig. 5 / Fig. 9 of the paper:
 
@@ -59,6 +62,7 @@ The plots are shown on screen and also saved as PNG into reference/.
 
 import os
 import re
+import sys
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -72,7 +76,12 @@ except ImportError:
 # Case parameters (read from input.ini where possible)
 # ------------------------------------------------------------------------------
 HERE     = os.path.dirname(os.path.abspath(__file__))
-DATFILE  = os.path.join(HERE, "OUTPUT", "1d.dat")
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "common"))   # ../common
+import ares_sections as S
+
+F_FIELD  = os.path.join(HERE, "OUTPUT", "field.tec")
+F_WALL   = os.path.join(HERE, "OUTPUT", "wall.tec")
+INPUT    = os.path.join(HERE, "INPUT")
 INI      = os.path.join(HERE, "input.ini")
 
 
@@ -95,7 +104,7 @@ PR_TS    = 0.9         # smooth-wall turbulent Prandtl number (info)
 # x/L at which the SINGLE reference Reynolds number is evaluated (also the start
 # of the developed region used for the validation averages).  Change this knob
 # to move the reference station along the channel and check how Re_ref varies.
-# (paper design Reynolds, Sec.4.1, is ~2.7356e4; here Re_ref comes from 1d.dat.)
+# (paper design Reynolds, Sec.4.1, is ~2.7356e4; here Re_ref comes from the solution.)
 X_REF_FRAC = 0.90
 
 # ------------------------------------------------------------------------------
@@ -131,34 +140,17 @@ def read_ks_from_ini(path, default=1.60e-4):
     return default
 
 
-def roughness_from_1d(d, ini_path):
+def roughness(d, ini_path):
     """Equivalent sand-grain roughness hs [m] along x.
 
-    Preferred source: the 'hs[m]' column now written by ARES into 1d.dat (per
-    wall cell).  Falls back to parsing 'ks' from input.ini if the column is
-    absent or all-zero (e.g. an old 1d.dat from before the solver change)."""
-    if "hs[m]" in d and np.any(d["hs[m]"] > 0.0):
-        return d["hs[m]"].copy()
+    Preferred source: the 'hs' column of wall.tec (per wall cell, area-averaged
+    on each station).  Falls back to parsing 'ks' from input.ini if it is
+    absent or all-zero."""
+    if np.any(d["hs"] > 0.0):
+        return d["hs"].copy()
     hs = read_ks_from_ini(ini_path)
-    print("   (hs[m] column missing/zero in 1d.dat -> using ks=%.3e from input.ini)" % hs)
-    return np.full_like(d["x[m]"], hs)
-
-
-def load_1d(path):
-    """Load OUTPUT/1d.dat (Tecplot POINT) mapping the columns by name."""
-    lines = open(path).read().splitlines()
-    hdr = next(l for l in lines if l.strip().lower().startswith("variables"))
-    names = re.findall(r'"([^"]+)"', hdr)
-    rows = []
-    for l in lines:
-        s = l.split()
-        if len(s) == len(names):
-            try:
-                rows.append([float(x) for x in s])
-            except ValueError:
-                continue
-    a = np.array(rows)
-    return {n: a[:, i] for i, n in enumerate(names)}
+    print("   (hs missing/zero in wall.tec -> using ks=%.3e from input.ini)" % hs)
+    return np.full_like(d["x"], hs)
 
 
 # ------------------------------------------------------------------------------
@@ -194,24 +186,25 @@ def stanton_dipprey_sabersky(fD, Re, Pr, rough, kf=KF_DS):
 # Main
 # ------------------------------------------------------------------------------
 def main():
-    if not os.path.isfile(DATFILE):
-        raise SystemExit("File not found: %s\n(run the ARES solver first)" % DATFILE)
+    for f in (F_FIELD, F_WALL):
+        if not os.path.isfile(f):
+            raise SystemExit("File not found: %s\n(run the ARES solver first)" % f)
 
-    d  = load_1d(DATFILE)
+    d  = S.sections(F_FIELD, F_WALL, INPUT)
 
     # --- section quantities ---
-    x    = d["x[m]"]
-    D    = d["Dh[m]"]                 # hydraulic diameter (= pipe diameter, axisym.)
-    rho  = d["rho[kg/m^3]"]
-    U    = d["U[m/s]"]                # bulk velocity
-    Tb   = d["T[K]"]                  # bulk (static) temperature
-    Tw   = d["Tw[K]"]                 # wall temperature
-    qw   = d["qw[W/m^2]"]            # wall heat flux
-    kth  = d["k[W/m K]"]             # thermal conductivity
-    tau  = d["tau[Pa]"]              # wall shear stress
+    x    = d["x"]
+    D    = d["Dh"]                    # hydraulic diameter (= pipe diameter, axisym.)
+    rho  = d["rho"]
+    U    = d["U"]                     # bulk velocity
+    Tb   = d["T"]                     # bulk (static) temperature
+    Tw   = d["Tw"]                    # wall temperature
+    qw   = d["qw"]                    # wall heat flux
+    kth  = d["k"]                     # thermal conductivity
+    tau  = d["tau"]                   # wall shear stress
     Re   = d["Re"]                    # LOCAL section Reynolds number
     Pr   = d["Pr"]
-    hs   = roughness_from_1d(d, INI)  # sand-grain roughness hs [m] (from 1d.dat)
+    hs   = roughness(d, INI)          # sand-grain roughness hs [m] (from wall.tec)
 
     xD       = x / D                  # non-dimensional abscissa
     rough    = hs / D                 # relative roughness hs/D (per section)
@@ -220,7 +213,7 @@ def main():
     # Single reference Reynolds number.
     # Taken at x/L = X_REF_FRAC (start of the developed region).  ALL reference
     # correlations are evaluated only at this Re -> single scalar reference
-    # values.  The 1D-file quantities (f_D, Nu) stay per-section: they are what
+    # values.  The section quantities (f_D, Nu) stay per-section: they are what
     # gets validated.  Move X_REF_FRAC to change the reference station.
     # ------------------------------------------------------------------
     L     = x.max()                   # channel length (mesh starts at x ~ 0)
