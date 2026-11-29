@@ -25,9 +25,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - HTD: SU2 field (`test/HTD/reference/su2_field.txt`: SU2 8.6 patched so that the convection of the SA variable is in
   conservation form, the SA equation of ARES; peak of Tw 456.2 K, ARES 460.7 K, within 5.2 K of ARES along the heated
   section); `validate_htd.py` overlays its wall and bulk temperatures on ARES and the experiment, and takes the ARES
-  profiles from `field.tec` / `wall.tec` (no `extract1d` step).
-- `test/common/ares_sections.py`: the section-averaged quantities of `Extract1D.f90` (bulk state, Dh, Re, Pr, wall
-  tau, qw, Tw, hs) computed from `field.tec`, `wall.tec` and `INPUT/`; it reproduces `1d.dat` to its six printed digits.
+  profiles from `field.tec`.
+- `test/common/ares_sections.py`: the section-averaged quantities of a duct (bulk state, Dh, Re, Pr, wall tau, qw, Tw,
+  hs) computed from `field.tec`, `wall.tec` and `INPUT/`, with the definitions of `extract1d`, whose `1d.dat` it
+  reproduces to its six printed digits.
 - `point-implicit` for SSG/LRR (all its variants): the factor 1/(1 + dt d) on the increment of the six Reynolds
   stresses and of omega, as for SA, SST and Wilcox 2006 (with `point-implicit = .true.` the set-up already said ON
   for SSG/LRR, which ignored it). `k-energy-coupling` for SSG/LRR: the mean-flow energy gives up the source of k, half
@@ -62,6 +63,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Removed
 
 - `test/Prt-correction/make-ares-table.py`: the table comes from ATLAS GPB (`thermo = constant`).
+- `test/common/Extract1D.f90` (`extract1d`), which no script used any more: `ares_sections.py` computes the same
+  quantities from the files ARES writes.
+- The mesh-generator sections of `test/HTD/input.ini` and `test/Prt-correction/input.ini`: the meshes are committed
+  in `MESH/`.
 - `test/HTD/reference/field.szplt` and `test/Prt-correction/reference/field.szplt`: fields of older versions of ARES,
   which no script read; the validation scripts read the `OUTPUT/` of a run.
 - `test/HTD/reference/*.png` and `test/Prt-correction/reference/*.png`: the figures that the validation scripts write

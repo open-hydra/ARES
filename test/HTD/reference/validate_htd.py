@@ -208,7 +208,7 @@ def T_val(p, pmin, dp, h, hmin, dh, Ttab):
 
 def bulk_T(p_b, h0_b, G, pmin, dp, hmin, dh, Ttab, Rtab):
     """
-    Temperatura di bulk T(p_b, h_b) dalla tabella, come in Extract1D:
+    Temperatura di bulk T(p_b, h_b) dalla tabella, come in test/common/ares_sections.py:
     p_b media d'area di p, h0_b media di portata dell'entalpia totale, G = portata/area,
     h_b da h_b + 0.5*(G/rho(p_b,h_b))^2 = h0_b.
     """
@@ -236,12 +236,12 @@ def cell_centres(P):
 
 def ares_profiles(field, pmin, dp, hmin, dh, Ttab, Rtab):
     """
-    Temperatura di parete e di bulk lungo il tubo dal solo field.tec di ARES (ne' wall.tec ne' 1d.dat).
+    Temperatura di parete e di bulk lungo il tubo dal solo field.tec di ARES (non wall.tec).
 
     Una stazione per colonna di celle I di ogni blocco, in x a meta' cella; la parete e' il bordo J
     massimo (r massimo, faccia 4), l'asse il bordo J minimo:
       Tb = bulk_T con p_b, h0_b, G sommati sulla faccia I (sinistra) delle celle della colonna,
-           normale orientata verso i crescenti (le definizioni di Extract1D);
+           normale orientata verso i crescenti (le definizioni di ares_sections.py);
       Tw = T delle due celle di parete della colonna, estrapolata linearmente al centro della faccia
            di parete (media d'area sulle celle K).
     """

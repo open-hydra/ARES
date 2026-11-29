@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convert the SU2 tutorial mesh (Tecplot FEQUADRILATERAL, one structured patch) into an ARES
 single-block mesh.tec: i along the axis (inlet -> outlet), j from the axis (y = 0) to the wall,
-k = 2 nodes, either a planar layer (2Dplane) or a wedge rotated about x (2Daxi), as GRIB make3d does.
+k = 2 nodes, either a planar layer (2Dplane) or a wedge rotated about x (2Daxi).
 
 usage: su2tec2ares.py <mesh_SU2.dat> <mesh.tec> [planar|axi] [width_or_theta]
 """
@@ -87,7 +87,7 @@ def main():
           f'y in [{Y2.min():.4f}, {Y2.max():.4f}]')
     if mode == 'axi':
         theta = np.radians(float(sys.argv[4]) if len(sys.argv) > 4 else 1.0)
-        Y2 = np.maximum(Y2, 1e-8)                            # axis clamp, as GRIB (axis = 1e-8)
+        Y2 = np.maximum(Y2, 1e-8)                            # axis clamp (axis = 1e-8)
         z = np.array([-0.5, 0.5]) * theta
         X = np.repeat(X2[:, :, None], 2, axis=2)
         Y = Y2[:, :, None] * np.cos(z)[None, None, :]

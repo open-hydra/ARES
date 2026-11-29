@@ -4,9 +4,8 @@ Section-averaged (1-D) quantities of a duct flow, computed from the ARES solutio
 files OUTPUT/field.tec and OUTPUT/wall.tec and from the (p, h) tables of INPUT/
 (thermo.dat, transport.dat). numpy only.
 
-The definitions are those of Extract1D.f90 (test/common), which writes the same
-quantities into 1d.dat: the validation scripts use this module instead, so no
-case needs the extract1d step.
+The validation scripts take their section-averaged quantities from this
+module: the files ARES writes are all they need.
 
 One station per column of cells I of each block, at x = mid-point of the cell
 edge on the line j = 1, k = 1:
@@ -83,7 +82,7 @@ def read_tecplot_block(path):
 
 class Tables:
     """thermo.dat and transport.dat of INPUT/ (Tecplot BLOCK on a regular (p, h)
-       grid, p fastest), interpolated bilinearly as Extract1D does: the cell of
+       grid, p fastest), interpolated bilinearly as ARES does: the cell of
        the grid is clamped to the table, the value is extrapolated outside it."""
 
     def __init__(self, folder):
@@ -162,8 +161,8 @@ def _tet_vol(a, b, c, d):
 
 
 def _hex_vol(P):
-    """Volume of the cells of a block of nodes P (K, J, I, 3): the 5 tetrahedra
-       of Extract1D."""
+    """Volume of the cells of a block of nodes P (K, J, I, 3): the sum of 5
+       tetrahedra."""
     a, b = P[:-1, :-1, :-1], P[:-1, :-1, 1:]
     c, d = P[:-1, 1:, 1:], P[:-1, 1:, :-1]
     e, f = P[1:, :-1, :-1], P[1:, :-1, 1:]
