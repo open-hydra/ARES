@@ -130,6 +130,8 @@ Set `ini-diter` small enough to be responsive and large enough not to hammer the
 | Diverges within the first iterations, from a uniform field | `cfl-rise-threshold` |
 | Step pinned however high `cfl` goes | the VNN limit is binding — `vnn`, or the near-wall spacing |
 | Stalls at low Mach, residual flat | `integration-variables = prec` + `HLLC Prec` |
+| `prec` on a wall-resolved RANS boundary layer: residual stuck at a level, a few thousand iterations of period at fixed points | a limit cycle of the preconditioned update (seen on the turbulent flat plates at M = 0.2, where `prim` + `HLLC` converges instead) |
+| RANS: the residual of $\omega$ (or $\tilde\nu$) flat from the first iterations, "Turbulence variables below zero after a stage" at the end | `point-implicit = .true.` in `[ARES-Turbulence]` |
 | Residual oscillates without dropping | more dissipative `flux-limiter`, or `first-order` to re-establish |
 | Stable but too slow | `irs-beta > 0` + higher `cfl`, or multigrid levels |
 | Diverged and no usable output | `sol-overwrite = false`, rerun |

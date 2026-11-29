@@ -1,177 +1,215 @@
 # Turbulent Flat Plate (NASA TMR)
 
-**Cases:** `test/Flat_Plate_SA`, `test/Flat_Plate_SST`, `test/Flat_Plate_Wilcox2006`, `test/Flat_Plate_SSGLRR`
+**Case:** `test/flat-plate-turbulent-tmr` (its `README.md` holds the full procedure)
 
-The turbulent flat plate is the standard RANS validation case. ARES is run with each of its turbulence models on the same flow and compared against the **[NASA Turbulence Modeling Resource](https://turbmodels.larc.nasa.gov/) (TMR)** flat-plate reference data.
+The zero-pressure-gradient flat plate of the NASA Turbulence Modeling Resource (TMR) is the standard check of a
+turbulence-model implementation: every code that implements a model correctly approaches the same skin friction as the
+grid is refined. ARES runs it with four models, Spalart–Allmaras (SA), SST, Wilcox (2006) $k$-$\omega$ and the
+SSG/LRR-$\omega$ Reynolds-stress model, on three grids of the TMR family, and compares the result and its grid limit
+with the TMR codes: CFL3D and FUN3D, or CFL3D and TAU for SSG/LRR-$\omega$.
 
-| Case directory | `turbulence` | Verification script | Reference data |
-|----------------|--------------|---------------------|----------------|
-| `Flat_Plate_SA` | `SA` | `validate_sa.py` (reads `OUTPUT/1d.dat`) | `cf.dat` |
-| `Flat_Plate_SST` | `SST` | `validate_sst.py` | `cf.dat`, `kw.dat`, `mut.dat` |
-| `Flat_Plate_Wilcox2006` | `Wilcox2006` | `validate_wilcox2006.py` | `cf.dat`, `mut.dat` |
-| `Flat_Plate_SSGLRR` | `SSGLRR` | `validate_ssglrr.py` | `cf.dat`, `mut.dat` |
+This is a verification of the implementation, not a validation against experiments. The case is that of MOSE
+(`test/2D/viscous/flat-plate-turbulent-tmr`), set up in the same way: the same flow, gas, grids, boundaries, free-stream
+turbulence, initial field, models, time scheme, iterations and acceptance criteria, with the HLLC Riemann solver and
+the primitive update for every model.
 
-Running the same geometry through all four models exercises the one-equation, both two-equation, and the Reynolds-stress closures against a common benchmark.
-
----
-
-## Problem definition
-
-A zero-pressure-gradient turbulent boundary layer over a flat plate, with `equations = navier-stokes` and the model selected by `turbulence` in `[ARES-Physics]`. The working fluid is air from a real-fluid $(p,h)$ table; the inflow carries the freestream turbulence values needed by the model — the specific `k`/`omega` for the two-equation models, `Rij`/`omega` for the RSM, `nuTilde` for SA (the matching `[ICB-Block1]` values are density-weighted: `rhoK`/`rhoOmega`, `rhoRij`/`rhoOmega`, `rhoNuTilde`).
-
-The lower boundary is split into an upstream **symmetry** segment (ahead of the leading edge) and a downstream **adiabatic no-slip wall** (the plate), using the patch mechanism:
-
-```ini
-[ARES-Physics]
-equations  = navier-stokes
-turbulence = SST           ; or SA / Wilcox2006 / SSGLRR
-
-[ARES-Turbulence]
-Prt = 0.85
-
-[wall]
-direction = x
-patch1 = symmetry   ;  x ∈ [-2, 0]
-range1 = -2. 0.
-patch2 = adiabatic  ;  x ∈ [0, 2]   (the plate)
-range2 = 0. 2.
-```
+**Reference**: NASA TMR, 2D Zero Pressure Gradient Flat Plate Verification Case:
+[introduction](https://tmbwg.github.io/turbmodels/flatplate.html),
+[grids](https://tmbwg.github.io/turbmodels/flatplate_grids.html), results with
+[SA](https://tmbwg.github.io/turbmodels/flatplate_sa.html), [SST-Vm](https://tmbwg.github.io/turbmodels/flatplate_sst.html),
+[Wilcox2006-klim-m](https://tmbwg.github.io/turbmodels/flatplate_w06.html) and
+[SSGLRR-RSM-w2012](https://tmbwg.github.io/turbmodels/flatplate_ssglrrrsm.html).
 
 ---
 
-## Theory — the turbulent flat-plate boundary layer
+## The case
 
-The zero-pressure-gradient turbulent boundary layer is the canonical wall-bounded benchmark because its near-wall structure is universal. In wall units, $u^+ = u/u_\tau$ and $y^+ = y\,u_\tau/\nu$ with the friction velocity $u_\tau = \sqrt{\tau_w/\rho}$, the mean velocity follows the **law of the wall**:
+A flat plate from $x = 0$ to $x = 2$ m in a domain from $x = -0.333$ to $x = 2$ and from $y = 0$ to $y = 1$, at
+$M = 0.2$ and $\mathrm{Re} = 5\times10^6$ per metre, with an adiabatic wall and the free-stream turbulence of the TMR.
 
-$$
-u^+ = y^+ \;\;(y^+\lesssim5),
-\qquad
-u^+ = \frac{1}{\kappa}\ln y^+ + B \;\;(y^+\gtrsim30),
-\qquad \kappa=0.41,\; B\approx5.0 .
-$$
+| Quantity | Value |
+|----------|-------|
+| Free stream | $T_\infty = 555$ K, $p_\infty = 10^5$ Pa, $U_\infty = 94.445$ m/s ($M = 0.2$) |
+| Gas | calorically perfect air, $c_p = 1004.5$ J/(kg K), $R = 286.998$ J/(kg K), $\gamma = 1.400$ |
+| Viscosity, conductivity | constant, $\mu = 1.1858686\times10^{-5}$ Pa s, $k = 0.016544514$ W/(m K) ($\mathrm{Pr} = 0.72$); $\mathrm{Pr}_t = 0.9$ |
+| Free-stream turbulence | SA $\tilde\nu = 3\nu_\infty$; SST, Wilcox 2006 $k = 9\times10^{-9}a_\infty^2$, $\omega = 10^{-6}\rho_\infty a_\infty^2/\mu_\infty$; SSG/LRR $R_{ii} = 6\times10^{-9}a_\infty^2$, $R_{ij} = 0$ ($i \ne j$), the same $\omega$ |
+| Wall value of $\omega$ | practical, $800\,\nu/d^2$ (`omega-wall-bc = practical`) |
+| Initial field | uniform: $p = 99\,999.9$ Pa, $T = 555$ K, $u = 94.445$ m/s; $\tilde\nu = 10^{-6}$ m²/s, or $k = 2.25\times10^{-3}$ m²/s², $\omega = 6250$ s⁻¹ ($R_{ii} = \tfrac23 k$) |
 
-The quantity under test is the **skin-friction coefficient**, related to the wall shear stress and the local Reynolds number $\mathrm{Re}_x = \rho_\infty U_\infty x/\mu_\infty$:
+The gas is the one of MOSE (`test/common/Air-viscous` there), as a real-fluid $(p,h)$ table that ARES interpolates
+bilinearly: `tables/`, written by ATLAS GPB with `thermo = custom` and a perfect-gas class (`tables/custom.py`,
+`tables/input.ini`) and committed, as in MOSE, so that the case runs without ATLAS; `tables/make_tables.sh` rebuilds
+them. On its grid, 13 pressures from 0.7 to 1.3 bar and 401 temperatures
+from 450 to 650 K, the interpolation is exact in $p$ and, in $h$, exact for $T$, $c_p$, $\mu$ and $k$ and within
+$10^{-6}$ for $\rho$, $a$ and the derivatives.
 
-$$
-c_f = \frac{\tau_w}{\tfrac12\rho_\infty U_\infty^2} = 2\left(\frac{u_\tau}{U_\infty}\right)^2,
-\qquad
-\tau_w = \mu\,\frac{\partial u}{\partial y}\bigg|_{w}.
-$$
+| Boundary | TMR | ARES (`bc.txt`) |
+|---|---|---|
+| Inflow, $x = -0.333$ | total pressure and temperature, $p_0/p_\infty = 1.02828$, $T_0/T_\infty = 1.008$ | `404`: mass flux $\rho_\infty U_\infty = 59.2935$ kg/(m² s) and $T_\infty$, normal to the face, $p$ from the interior, the free-stream turbulence |
+| Outflow, $x = 2$ | static pressure $p_\infty$ | `406` at $p_\infty$ |
+| Top, $y = 1$ | far-field Riemann condition | `406` at $p_\infty$ (a slip wall where gas would enter) |
+| $y = 0$, $x < 0$ | symmetry | `300` |
+| Plate, $0 \le x \le 2$ | adiabatic no-slip wall | `301`, $q = 0$ |
+| $k$ faces of the 2-D mesh | – | `300` ($w$ is not integrated) |
 
-For an incompressible turbulent boundary layer the skin friction follows the Kármán–Schoenherr / power-law trend $c_f \approx 0.026\,\mathrm{Re}_x^{-1/7}$; the NASA TMR data provide the model-specific reference curve each ARES model is checked against. The SST, Wilcox 2006 and SSG-LRR cases run at the TMR Reynolds number (constant $\mu$) and compare $c_f$ against $x$; the SA case compares in $\mathrm{Re}_x$ space, where the $c_f(\mathrm{Re}_x)$ curve collapses onto the reference independently of the exact run Reynolds number.
+`make_case.py` writes `INPUT/ic.tec` and `INPUT/bc.txt` of each run from the grid and the table: the case needs no
+ATLAS run.
+
+### Grids
+
+Three grids of the TMR family `flatplate_clust2`, each every other node of the next finer one: 35 × 25, 69 × 49 and
+137 × 97 nodes (816, 3264 and 13 056 cells, 28, 56 and 112 cells on the plate), four, three and two levels below the
+finest grid of the TMR, 545 × 385. The files are those of the TMR (`MESH/*.p2dfmt`).
+
+### Numerics
+
+| Parameter | SA | SST | Wilcox 2006 | SSG/LRR-$\omega$ |
+|---|---|---|---|---|
+| `riemann-solver`, `integration-variables` | HLLC, prim | HLLC, prim | HLLC, prim | HLLC, prim |
+| `cfl` / `vnn` | 0.8 / 0.3 | 0.8 / 0.3 | 1.0 / 1.0 | 0.8 / 0.3 |
+| `time-scheme` | RK3, local time step | RK3, local time step | RK3, local time step | RK3, local time step |
+| `irs-beta` (`irs-variables = flow`) | 0.5 | 0.5 | 0.5 | 0.5 |
+| Reconstruction | MUSCL, van Leer | MUSCL, van Leer | MUSCL, van Leer | MUSCL, van Leer |
+| `point-implicit` | on | on | on | on |
+| Iterations | 300 000 | 300 000 | 300 000 | 300 000 |
+
+These are the values of the MOSE case, but for the Riemann solver and the update (MOSE: AUSM+ for SA, SLAU for SST and
+SSG/LRR, HLLC for Wilcox 2006, on the conservative variables). Every run makes all its iterations
+(`res-threshold = 1e-300`) and writes a numbered solution every 20 000 (`sol-overwrite = false`): the last three and
+the final one give the iterative error.
+
+### Differences from the TMR and from MOSE
+
+A margin $m$ in the acceptance criteria accounts for the differences from the TMR setup, as in MOSE:
+
+| Difference | Effect on $c_f$ |
+|---|---|
+| Top boundary: outflow at $p_\infty$ instead of a far-field condition | about 0.3 % (estimated by MOSE from the edge velocity; the TMR reports < 0.2 % for a similar change) |
+| Constant viscosity instead of Sutherland's law | 0.09 % (measured by MOSE with SA on the 69 × 49 grid) |
+| SA: without the $f_{t2}$ term (SA-noft2) | none for this case, according to the TMR |
+| SST: SST-2003m instead of SST-Vm (strain rate instead of vorticity, other limiter and constants) | not measured; the TMR finds the variants nearly identical here |
+| Wilcox 2006: exact production (klim-e) instead of $2\mu_t S_{ij}S_{ij}$ | below $3\times10^{-4}$ of the production (MOSE) |
+| SSG/LRR-$\omega$: second-order advection of the turbulence variables, where CFL3D and TAU used first order | changes how $c_f$ approaches its limit, not the limit |
+
+The margin is $m$ = 0.5 % for SA and 1 % for the other three models. The differences from MOSE are not covered by it:
+
+| Difference from MOSE | |
+|---|---|
+| Inflow | ARES has no inlet at total pressure and temperature (`401`): `404` with the mass flux and the static temperature of the free stream (at $p = p_\infty$ both give the free stream) |
+| Outlet and top (`406`) | same type and data, another implementation: MOSE takes the face state from the outgoing Riemann invariant and the isentropic relation at $p_\infty$, ARES solves the HLLC Riemann problem between the reconstructed cell state and the cell state at $p_\infty$ |
+| $k$ faces | `300` (ARES does not integrate $w$) where MOSE has `0` |
+| Riemann solver, update | HLLC and `prim` for every model (MOSE: AUSM+, SLAU, HLLC on the conservative variables) |
+| Reconstructed variables | $p, u, v, w, h$ (MOSE: $\rho, u, v, w, p$) |
+| Gas | the same perfect gas, interpolated in a table (exact, or within $10^{-6}$) where MOSE evaluates it in closed form |
+
+The flux, the update and the reconstruction change $c_f$ on a given grid through the numerical dissipation, not its
+grid limit; the boundaries change the flow outside the layer by a small amount, as the top boundary of the TMR
+differences above.
 
 ---
 
-## Reference quantities
+## Acceptance criteria
 
-`validate_sst.py` (and its siblings) compare against the NASA TMR data in `reference/`:
+The quantities are $c_f = |\tau_x|/q_\infty$ at the face centres of the plate, with $q_\infty = \gamma p_\infty M^2/2$
+= 2800 Pa; $c_f$ at $x = 0.970084071$ and at $x = 1.90334$ (linear interpolation between the two nearest face
+centres); the drag coefficient $C_D = \sum c_f\,\Delta x/2$ over the plate. The iterative error $e_{it}$ of a quantity
+is its largest minus its smallest value over the last three numbered solutions and the final one.
 
-1. **Skin-friction coefficient** $c_f(x)$ vs. `reference/cf.dat`. SST, Wilcox 2006 and SSG-LRR run with a constant $\mu$ (`set_constant_transport.py`) at $\mathrm{Re}/\mathrm{m} = 5\times10^6$ and compare against $x$, which holds at that Reynolds number only (the script warns when the run is more than 10 % away); `validate_sa.py` compares in $\mathrm{Re}_x$ space. The SA case runs at $M = 0.49$ ($\mathrm{Re}/\mathrm{m} = 5.1\times10^6$), above the $M = 0.2$ of TMR: compressibility lowers its $c_f$ by about 2.3 %.
-2. **Turbulence profiles** at $x \approx 0.97$ vs. `reference/kw.dat`, in wall-scaled form:
+From the three grids (1 the finest, ratio 2), as in the TMR summary of Celik et al. (2008): the observed order
+$p = \ln|\varepsilon_{32}/\varepsilon_{21}|/\ln 2$ ($\varepsilon_{21} = f_2 - f_1$, $\varepsilon_{32} = f_3 - f_2$),
+the limit $f_{ext} = (2^p f_1 - f_2)/(2^p - 1)$, the grid convergence index $GCI = 1.25\,|\varepsilon_{21}/f_1|/(2^p - 1)$
+and the uncertainty $U = GCI\,|f_1| + e_{it}$. The formal order 2 and the factor 3 replace $p$ and 1.25 for
+oscillatory or diverging convergence, for $p < 0.5$ or $p > 4$, or when a difference of the grids is below
+$10\,e_{it}$. For each model:
 
-$$
-k^+ = \frac{k}{a_\infty^2},
-\qquad
-\omega^+ = \frac{\omega\,\mu_\infty}{\rho_\infty a_\infty^2}.
-$$
+- **(d) converged runs**: $e_{it} \le GCI\,|f_1|/10$, for $c_f(0.97)$, $c_f(1.90)$ and $C_D$;
+- **(1) finest grid**: on the 137 × 97 grid, $c_f(0.97)$ inside the band of CFL3D and the second TMR code on the same
+  grid, widened by $m\,c_f$: $|c_f - (c_\mathrm{CFL3D} + c_2)/2| \le |c_\mathrm{CFL3D} - c_2|/2 + m\,c_f$ (reported,
+  not required, on the two coarser grids);
+- **(2) grid limit**: $|f_{ext} - c_\mathrm{CFL3D,\,545\times385}| \le U + m\,c_{f,1}$, for $c_f(0.97)$.
 
-!!! note "Reynolds consistency"
-    In $\mathrm{Re}_x$ space (SA) the $c_f$ curve collapses onto the reference regardless of the exact run Reynolds number, but the $x\approx0.97$ profiles only collapse if the run is at the TMR Reynolds number ($\mathrm{Re}=5\times10^{6}$). The verification scripts document this so a profile mismatch is not misread as a model error.
-
----
-
-## Solution variables
-
-The turbulent `field.tec` carries the real-fluid primitive set plus the model and derived quantities:
-
-```
-x y z (nodal) | p u v w h rhoK rhoOmega T rho sound mil kl mut (cell-centred)
-```
-
-where `rhoK` = $\rho k$, `rhoOmega` = $\rho\omega$ (the density-weighted variables the solver transports), `mil` = $\mu_\ell$, `kl` = $k_\ell$, `mut` = $\mu_t$ (the eddy viscosity). The validation scripts divide `rhoK` and `rhoOmega` by `rho` before comparing with the reference profiles. Wall output (`wall.tec`) provides the skin friction used for $c_f$.
+For SSG/LRR-$\omega$ the analysis also reports $u^+(y^+)$ in the column of cells nearest $x = 0.97$ of the 137 × 97
+grid against CFL3D on the 545 × 385 grid (RMS over $2 < y^+ < 1000$), and the Reynolds stresses of that column.
 
 ---
 
 ## Running and verifying
 
-### Step 1 — generate the constant-property tables
-
-The NASA-TMR reference is a **calorically simple gas**, so before running `Flat_Plate_SST`, `Flat_Plate_Wilcox2006` or `Flat_Plate_SSGLRR` you must **run the bundled Python scripts that flatten the real-fluid $(p,h)$ table to constant properties**. They overwrite the case's `INPUT` tables in place:
-
-```bash
-cd test/Flat_Plate_SST
-python3 set_constant_cp.py          # thermo.dat   -> constant c_p  (so Pr = mu c_p/k = 0.72)
-python3 set_constant_transport.py   # transport.dat -> constant mu, k (so Re/m = g/mu = 5e6)
-```
-
-- `set_constant_cp.py` replaces only the $c_p$ block of `thermo.dat`, fixing the laminar Prandtl number at the TMR value $\mathrm{Pr}=\mu c_p/k = 0.72$ while leaving the EOS ($\rho,T,a,\dots$) untouched.
-- `set_constant_transport.py` replaces the viscosity and conductivity blocks of `transport.dat` with constants, putting the run at the reference unit Reynolds number $\mathrm{Re}/m = g/\mu = 5\times10^{6}$ instead of the real-fluid $\sim2\times10^{6}$.
-
-Without this step the run sits at a different Reynolds number and carries real-fluid property variation, so the wall-scaled profiles would not collapse onto the reference (each script backs up the original to `*.orig`, restore with `cp INPUT/thermo.dat.orig INPUT/thermo.dat`).
-
-### Step 2 — solve and validate
+Everything runs from the case folder with `ARES.sh` (the options go before the task) and is checked with `verify.py`
+(numpy; matplotlib for the figures), which `ARES.sh test` and `testfast` run at the end:
 
 ```bash
-./ARES.sh solve -p 4
-python3 validate_sst.py
+cd test/flat-plate-turbulent-tmr
+source <oneAPI>/mpi/<version>/env/vars.sh   # the MPI runtime, for a build that links MPI
+./ARES.sh -b -p 4 -j 3 test     # full form: 4 models x 3 grids, 300 000 iterations each, then verify.py
+tail -f RUN/ARES.log            # one line at the end of each run, then the output of verify.py
+cp RUN/reference/* reference/   # store the results of the full form
+./ARES.sh -b testfast           # short form: restarts from the stored 35x25 solutions, then verify.py
 ```
 
-The script reads `OUTPUT/field.tec` and `OUTPUT/wall.tec`, computes $c_f(x)$ and the wall-scaled $k^+,\omega^+$ profiles, overlays them on the NASA TMR reference, and prints the RMS / max relative $c_f$ error with a **PASS/FAIL** verdict (PASS for RMS < 5 %). The shared comparison logic lives in `test/common/_fp_turb_common.py`.
+With `-b` the whole task (the runs and `verify.py`) runs detached from the terminal, in a session of its own
+(`setsid`, with the hang-up signal ignored): it goes on when the terminal is closed or the user logs out, also over
+`ssh`, and stops only at its end, with `./ARES.sh kill`, or with the machine. The environment is that of the shell
+that launches it (load the MPI runtime first). While it runs, a second `solve`, `test` or `testfast` in the same
+folder is refused, since it would rebuild the run folders. The output of `verify.py` is also in `RUN/verify.log`, and
+the exit status of the task is the last line of `RUN/ARES.log`.
 
-The **SA** case is the exception — it does **not** need the constant-property scripts, because `validate_sa.py` compares $c_f$ in $\mathrm{Re}_x$ space (so the curve collapses at any Reynolds number; the Mach number, 0.49 against the 0.2 of TMR, still lowers $c_f$ by about 2.3 %). It validates $c_f$ from `OUTPUT/1d.dat`, which must first be generated with the shared extractor (not shipped built: build it first from its source, `gfortran -O2 -J /tmp -o ../common/extract1d ../common/Extract1D.f90`):
+| Task | Runs | Folder |
+|------|------|--------|
+| `test [model ...]` | the models named (all four by default) on the three grids, from the uniform field: the **full form** | `RUN/<model>-<grid>` |
+| `solve <model> <grid>` | one run of the full form, e.g. `solve SST 137x97` | `RUN/<model>-<grid>` |
+| `testfast [model ...]` | 5000 iterations from the converged 35 × 25 solution of the stored full form: the **short form** | `RUN/<model>-35x25-short` |
+| `kill` | stops the task started with `-b` | |
 
-```bash
-cd test/Flat_Plate_SA
-../common/extract1d OUTPUT/field.tec OUTPUT/wall.tec OUTPUT/1d.dat INPUT
-python3 validate_sa.py
-```
+| Option | Meaning |
+|--------|---------|
+| `-p <n>` | OpenMP threads of each run (default 1) |
+| `-j <n>` | runs at a time (default 1: one after the other) |
+| `-i <n>` | iterations of each run (default 300 000, a numbered solution every $n/15$; `testfast` 5000) |
+| `-b` | the task in the background, detached from the terminal (it goes on after the terminal is closed or the user logs out): log in `RUN/ARES.log`, PID in `RUN/.ID` |
+| `-n` | `test`, `testfast`: no `verify.py` at the end |
+
+Each run folder holds its `input.ini` (from `input-<model>.ini`, with the iterations of the form), `INPUT/ic.tec` and
+`INPUT/bc.txt` (from `make_case.py`), links to the tables of `tables/`, `log.txt`, `err.txt` and `OUTPUT/`
+(`field<N>.tec`, `wall<N>.tec` every 20 000 iterations, the final `field.tec`, `wall.tec`, `residual-history.dat`).
+`ARES.sh` copies the solver `bin/ARES` of the repository into `bin/` of the case when it differs. With a build that
+links MPI, its runtime must be in the environment (Intel MPI: `source <oneAPI>/mpi/<version>/env/vars.sh`).
+
+`verify.py` (run by hand, `python3 -B verify.py`, or by `ARES.sh` at the end of `test` and `testfast`) reads
+`RUN/form.txt`, which `ARES.sh` writes, and analyses the form that was run:
+
+- after `test`: the full form, from the runs of `RUN/` for the models run and from `reference/` for the others. It
+  prints for each model and grid $c_f(0.97)$, $c_f(1.90)$, $C_D$ and $y^+_{max}$ with their iterative error, the
+  observed order, limit, GCI and uncertainty of the three quantities, criteria (d), (1) and (2), the observed orders of
+  the TMR codes on the same grids, the velocity outside the layer and the fall of the pressure residual; it writes the
+  figures in `RUN/figures/` ($c_f(0.97)$ against the grid size with the limit, and $c_f(x)$ on the three grids, against
+  the TMR codes; for SSG/LRR-$\omega$ also $u^+$ and the Reynolds stresses) and the files of `reference/` in
+  `RUN/reference/`. `python3 -B verify.py --full [model ...]` does the same after runs made one by one with `solve`;
+- after `testfast`: each restart must have made its iterations and kept $c_f(0.97)$, $c_f(1.90)$ and $C_D$ within
+  $10^{-5}$ (relative) of the stored converged values; then the criteria are computed again from the stored full form
+  (`python3 -B verify.py --reference` does this part alone).
+
+It exits with 0 when the criteria hold, 1 otherwise. The short form guards the steady state of the 35 × 25 grid in a
+few minutes: a change of ARES that moves that steady state moves the restart away from it. When a change moves it on
+purpose, run the full form again and store `RUN/reference/` in `reference/`.
+
+**Cost.** At one thread (measured with four runs side by side on a loaded workstation) an iteration takes 5 to 9 ms on the 35 × 25 grid, 17 to 29 ms on 69 × 49 and 95 to 115 ms on 137 × 97: 25 to 45 min, 1.5 to 2.5 h and 8 to 10 h for 300 000 iterations, about 50 h of one core for the twelve runs (SSG/LRR-ω the slowest). The runs write about 2 GB in `RUN/`, which git ignores.
 
 ---
 
 ## Results
 
-The verification scripts overlay the ARES solution (red symbols) on the NASA TMR reference curves and save the figures into each case's `reference/` folder.
-
-### Skin friction $c_f(x)$
-
-Each of the four models produces its own `reference/cf.png`. They are shown together below — the one-equation, both two-equation, and the Reynolds-stress closures are all but indistinguishable from the NASA-TMR reference.
-
-<div class="grid" markdown>
-
-![Skin friction: ARES (SA) vs NASA-TMR CFL3D](img/fp_cf.png)
-
-![Skin friction: ARES (SST) vs NASA-TMR FUN3D](img/fp_cf_sst.png)
-
-![Skin friction: ARES (Wilcox 2006) vs NASA-TMR CFL3D/FUN3D](img/fp_cf_wilcox2006.png)
-
-![Skin friction: ARES (SSG-LRR) vs NASA-TMR SSG-LRR CFL3D](img/fp_cf_ssglrr.png)
-
-</div>
-
-*Skin-friction coefficient along the plate (ARES red points; NASA-TMR reference lines). Top row: `Flat_Plate_SA/reference/cf.png` (left — the NASA-TMR CFL3D curve is re-expressed at the run's own $\mathrm{Re}_x$, hence the log axis and reach to $x=2$ m) and `Flat_Plate_SST/reference/cf.png` (right). Bottom row: `Flat_Plate_Wilcox2006/reference/cf.png` (left) and `Flat_Plate_SSGLRR/reference/cf.png` — the SSG-LRR Reynolds-stress model (right). Every model holds the reference $c_f(x)$ from the leading edge to the trailing edge with RMS error below 5 %.*
-
-### Turbulence profiles (SST)
-
-![SST k+ and omega+ wall-normal profiles vs NASA CFL3D](img/fp_kw.png){ width="820" }
-
-*`test/Flat_Plate_SST/reference/kw.png`.* Wall-normal profiles of the non-dimensional turbulence kinetic energy $k^+=k/a_\infty^2$ (left) and specific dissipation rate $\omega^+=\omega\mu_\infty/(\rho_\infty a_\infty^2)$ (right) at the NASA station $x\approx0.97$ m. These profiles only collapse onto the reference because the constant-property tables put the run at the TMR Reynolds number $\mathrm{Re}=5\times10^6$ (Step 1 above).
-
-### Eddy-viscosity ratio (Wilcox 2006)
-
-![Wilcox2006 eddy-viscosity ratio profile vs NASA CFL3D](img/fp_mut.png){ width="600" }
-
-*`test/Flat_Plate_Wilcox2006/reference/mut.png`.* Eddy-viscosity ratio $\mu_t/\mu$ across the boundary layer at $x\approx0.97$ m. The ARES profile (orange) reproduces the NASA CFL3D peak of $\mu_t/\mu\approx 265$ near $y\approx0.008$ m.
-
-### Reynolds-stress closure (SSG-LRR)
-
-`Flat_Plate_SSGLRR` runs the same plate with the seven-equation **SSG-LRR Reynolds-stress model** — the six Reynolds stresses $R_{ij}$ (`ruu, rvv, rww, ruv, ruw, rvw`) plus $\omega$ — instead of an eddy-viscosity closure. `validate_ssglrr.py` checks the skin friction $c_f(x)$ (the SSG-LRR panel in the skin-friction grid above): the RSM holds the NASA-TMR SSG/LRR-RSM-w2012 curve (CFL3D on the finest 545×385 grid; `cf.dat` also carries the TAU solution, not plotted) to within the 5 % RMS tolerance, confirming that the Reynolds-stress transport, its near-wall treatment, and the symmetry boundary condition on the leading-edge segment are all correct.
-
-Unlike SST and Wilcox 2006, the SSG-LRR case does **not** ship a wall-normal profile figure: its $\mu_t/\mu$ peak scales with the run Reynolds number, so it is only meaningful exactly at $\mathrm{Re}=5\times10^6$ and the plot was intentionally removed (the validation reduces to the Reynolds-consistent $c_f$ check).
+!!! note "Not yet run with this setup"
+    The full form has not been run yet with the setup above, so `reference/` holds only the TMR data
+    (`reference/tmr/`) and `testfast` waits for it. The tables of the results, the grid limits and the figures of this
+    page are those that `verify.py` prints and writes after the full form: copy the figures of `RUN/figures/` into
+    `docs/vv/img/`.
 
 ---
 
-## What this validates
+## Limits
 
-- Each RANS model reproduces the reference skin-friction law of the flat-plate boundary layer.
-- The near-wall behaviour of $k$ and $\omega$ (or $\tilde\nu$, or the Reynolds stresses $R_{ij}$) matches the established reference profiles.
-- The wall-output machinery (skin friction, $y^+$) is correct.
+- Only three grids: the two finest grids of the TMR are not run.
+- The effect of the wall spacing ($y^+$ study of the TMR) is not run.
+- The SST and Wilcox 2006 variants differ from those of the TMR data, and their effect is not measured.
+- The Reynolds stresses of SSG/LRR-$\omega$ are not compared with the TMR codes, which give them only as contour plots.

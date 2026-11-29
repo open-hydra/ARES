@@ -92,7 +92,7 @@ with the turbulent Prandtl number $\mathrm{Pr}_t$ taken from `[ARES-Turbulence]`
 The FLINT real-fluid tables are verified independently of ARES: a self-consistency check confirms the tabulated $(\rho,T,a,\dots)$ satisfy the thermodynamic relations to machine precision, and the values are cross-checked against reference databases (CoolProp). Validation scripts live under `lib/FLINT/test/real-fluid/`.
 
 !!! tip "Constant-property checks"
-    The bundled flat-plate cases ship helper scripts (`set_constant_cp.py`, `set_constant_transport.py`) that flatten the table to constant $c_p$ / constant transport. These reduce the real-fluid case to a textbook constant-property problem so the solution can be checked against an analytic result (e.g. Blasius) without table-interpolation effects.
+    ATLAS GPB can build a table of constant properties (`thermo = constant` in `[GPB-Phase*]`, with $c_p$, $\rho$, $\mu$, $k$, $a$), to check a solution without real-fluid property variation. Its density is constant, so the primitive update cannot run on it: it needs `integration-variables = prec`. A calorically perfect gas, whose density follows $p/(RT)$, runs on the primitive variables: the turbulent flat plate (`test/flat-plate-turbulent-tmr`) takes one with a constant viscosity from ATLAS GPB, with `thermo = custom` and a perfect-gas class (`tables/custom.py`).
 
 ---
 

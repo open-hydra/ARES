@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `test/flat-plate-turbulent-tmr`: the turbulent flat plate of the NASA TMR set up as the MOSE case of the same name:
+  SA, SST, Wilcox 2006 and SSG/LRR-omega on the three TMR grids 35x25, 69x49 and 137x97 (300,000 iterations each),
+  at 555 K and 1e5 Pa with a perfect gas of constant viscosity (the gas of MOSE: a (p,h) table of ATLAS GPB,
+  `thermo = custom`, committed with `tables/make_tables.sh`), the TMR free-stream turbulence, the practical omega wall value, RK3 with IRS 0.5 on the
+  flow equations, MUSCL van Leer and the point-implicit factor; HLLC and the primitive update for every model. The
+  inlet is the mass flux and the static temperature of the free stream (`404`: ARES has no inlet at total pressure
+  and temperature). `ARES.sh test` (full form), `testfast` (restarts from the stored 35x25 solutions), `solve <model>
+  <grid>`, with `-p`, `-j` (runs at a time), `-i`, `-b`; `make_case.py` writes the inputs of each run (no ATLAS);
+  `verify.py` gives, as in MOSE, the iterative error, observed order, grid limit and GCI of c_f(0.97), c_f(1.90) and
+  C_D, and the criteria against CFL3D, FUN3D and TAU. The docs (V&V, Testing, Quick Start, README) describe this
+  procedure. The stored results of the full form (`reference/levels.json`, ...) are still to be produced.
 - CI tests on every pull request (`ctest -L ci`): CO2 shock tube, low-Mach cylinder, smoke runs of every turbulence model.
 - Manifold boundary `501`: outlet and inlet faces of a group joined by a lumped plenum, on any ranks; tests
   `Manifold`, `MPIManifold`. See [Boundary Conditions](docs/user/boundary-conditions.md#manifold).
@@ -52,6 +63,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `test/Prt-correction/make-ares-table.py`: the table comes from ATLAS GPB (`thermo = constant`).
 - `test/HTD/reference/field.szplt` and `test/Prt-correction/reference/field.szplt`: fields of older versions of ARES,
   which no script read; the validation scripts read the `OUTPUT/` of a run.
+- `test/flat-plate-SA`, `flat-plate-SST`, `flat-plate-Wilcox2006`, `flat-plate-SSGLRR` (one grid each, inputs from
+  ATLAS, real-fluid air at 300 K), `test/common/_fp_turb_common.py` and their figures `docs/vv/img/fp_*.png`: replaced
+  by `test/flat-plate-turbulent-tmr`. On them the preconditioned update (`prec`, `HLLC Prec`) settled into a limit
+  cycle near the wall and above the leading edge, while `prim` + `HLLC` converged, and without `point-implicit` omega
+  went negative in a few cells near the wall at every stage (the residuals stalled, the SST cf moved by about 0.6 %).
 
 ### Fixed
 

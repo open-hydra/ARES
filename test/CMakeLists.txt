@@ -33,7 +33,7 @@ if(USE_MPI)
 endif()
 
 # One test per turbulence model, each in its own runs/<model>: short runs from a turbulent boundary layer (smoke tests,
-# not accuracy: the flat-plate validations are test/flat-plate-*). SAcomp is refused by ARES at set-up.
+# not accuracy: the flat-plate verification is test/flat-plate-turbulent-tmr). SAcomp is refused by ARES at set-up.
 foreach(model SA SA-R SA-RC SA-QCR2000 SA-rough SA-rough-QCR2000 SST SST-RC Wilcox2006
               SSGLRR SSGLRR-SD SSGLRR-w2019 SSGLRR-w2019-SD)
   ares_test(TurbulenceSmoke.${model} turbulence-smoke 1 "300 iterations of ${model} on a coarse flat plate" ${model})

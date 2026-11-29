@@ -8,7 +8,7 @@
 #  runs/<model>. Checks: the field is finite, the turbulence variables and the
 #  eddy viscosity are not negative, mut/mu exceeds 10 in the boundary layer,
 #  the first residual falls. They do not check accuracy (the flat-plate
-#  validations of test/flat-plate-* do).
+#  verification of test/flat-plate-turbulent-tmr does).
 #  The binary is $ARES_BIN, or bin/ARES of the source tree.
 #===============================================================================
 set -uo pipefail
