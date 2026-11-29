@@ -76,7 +76,9 @@ contains
 
       call RK_Newstate ( domain(level), i_rk )             ! State update
 
-      if ( model==2 .and. obj_rans%sst_asymptotic ) &
+      ! With an SST model only (obj_rans%SST, of the set-up): sst-asymptotic is read again during the run, whatever the
+      ! model, and the routine writes the second turbulence variable of the cells (omega of SST)
+      if ( model==2 .and. obj_rans%SST .and. obj_rans%sst_asymptotic ) &
         call SST_Asymptotic_Wall_Omega ( domain(level) )   ! Impose asymptotic omega on near-wall cells
 
     enddo rk

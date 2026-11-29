@@ -38,7 +38,7 @@ contains
     call reg%add( trim(section), 'cfl-rise-threshold', obj_time_scheme%rampa_cfl_iter, '0', 'Iterations over which the time step is ramped up from 1/N of its value (0 = off)', '>= 0', .false. )
 
     ! Time-accurate switch
-    call reg%add( trim(section), 'time-accurate', obj_time_scheme%time_accurate, '.false.', 'Time-accurate switch (false = march to steady state)', 'logical', .true. )
+    call reg%add( trim(section), 'time-accurate', obj_time_scheme%time_accurate, '.false.', 'Time-accurate switch (false = march to steady state; read at setup only)', 'logical', .true. )
 
     ! New state
     call reg%add( trim(section), 'integration-variables', obj_time_scheme%integration_variables, 'prim', 'Update variables: primitive (prim) or preconditioned (prec, with riemann-solver = HLLC Prec)', 'prim, prec', .false. )

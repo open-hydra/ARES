@@ -27,6 +27,11 @@ contains
     obj_rans%rough = .false.
     obj_rans%RSM = .false.
     obj_rans%LSC = .false.
+    ! An SST model (SST, SST-RC): the model of the run, set here only (the keys of input.ini are read again during the run)
+    obj_rans%SST = index(trim(obj_rans%model), 'SST') > 0
+    ! k-energy-coupling, taken here only, for the whole run: the stress tensor of the model (Stress_Vector, below) and the
+    ! sources follow it (ARES_postprocess keeps it at a reading of input.ini during the run)
+    obj_rans%k_energy_coupling_setup = obj_rans%k_energy_coupling
 
     if (trim(obj_rans%model) == 'SAcomp') then
       obj_rans%SAcomp = .true.
@@ -74,10 +79,12 @@ contains
       end if
     end if
 
-    ! The asymptotic omega wall treatment is specific to the SST closure.
-    if ( obj_rans%sst_asymptotic .and. index(trim(obj_rans%model), 'SST') == 0 ) then
-      write(*,'(A)') '[WARNING] sst-asymptotic is only available for the SST model: option disabled.'
-      obj_rans%sst_asymptotic = .false.
+    ! The asymptotic omega wall treatment is specific to the SST closure. The key keeps the value of input.ini, which the
+    ! reading of the file during the run gives again (setting it to false here would last until that reading): the
+    ! asymptotic omega is imposed with an SST model only (Explicit_Step), so with another model the option stays off for
+    ! the whole run
+    if ( obj_rans%sst_asymptotic .and. .not. obj_rans%SST ) then
+      if (mpi_is_root) write(*,'(A)') '[WARNING] sst-asymptotic is only available for the SST model: option disabled.'
     end if
 
     ! Omega wall condition (k-omega models and SSGLRR): omega_wall = C * mi_l / dist**2.

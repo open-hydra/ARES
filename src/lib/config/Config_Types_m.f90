@@ -126,7 +126,7 @@ module ARES_Config_Types_m
     character(len=llen) :: integration_variables ! Integration variables (prim/prec), as input.ini gives them
     character(len=llen) :: integration_name = '' ! Their name in the set-up summary
     ! Useful variables
-    ! ...
+    logical             :: time_accurate_setup = .false. ! time-accurate of the set-up: the value of the whole run (not read again)
   end type time_scheme_t
   !! ------------------------------------------------------
   !! ------------------------------------------------------
@@ -283,6 +283,9 @@ module ARES_Config_Types_m
     logical :: LSC               ! SSG/LRR-w2019 length-scale correction of the omega equation
     real(R8) :: omega_wall_coef  ! coefficient C in omega_wall = C*mi_l/dist**2 (set by Setup_RANS_Model)
     logical :: sst_compressible  ! SST production with the dilatation terms (set by Setup_RANS_Model)
+    logical :: SST = .false.     ! an SST model (SST, SST-RC), set by Setup_RANS_Model: the model of the run, which the
+                                 ! reading of input.ini during the run does not change (sst-asymptotic acts with it only)
+    logical :: k_energy_coupling_setup = .false. ! k-energy-coupling of the set-up: the value of the whole run (not read again)
   end type rans_t
   !! ------------------------------------------------------
   !! ------------------------------------------------------

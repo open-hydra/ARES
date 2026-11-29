@@ -22,6 +22,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `sst-asymptotic = .true.` with a model other than SST: the set-up turned it off, but the first reading of
+  `input.ini` during the run (every `ini-diter` iterations, 10000 by default) turned it on again, and every stage then
+  wrote the asymptotic omega into the second turbulence variable of the cells next to the walls: with SA past the
+  variables of the cell, into the pressure of the next cell along i; with SSG/LRR into v'v'; with Wilcox 2006 into
+  omega, with the beta_1 of SST. The option now acts with an SST model only, for the whole run.
+- `time-accurate` and `k-energy-coupling` are read at set-up only, as `irs-beta`: a new value at a reading of
+  `input.ini` during the run is ignored, with a warning. A change of `time-accurate` switched the stepping of the run
+  without the checks of the set-up (IRS stayed on in a time-accurate run), one of `k-energy-coupling` the source of k
+  in the energy equation and not the -2/3 rho k of the stress tensor, chosen at set-up.
 - The null type `0` of `bc.txt` is accepted again (1.0.0 stopped the set-up on it): no flux through the face, ghost
   cells at the value of the cell. ATLAS BCB writes it for the faces 3 to 6 of a 2-D plane mesh that its input does not
   name, the k faces of a 2-D case among them.
