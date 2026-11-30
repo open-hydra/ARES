@@ -7,6 +7,8 @@ module ARES_Wrap_Postprocess
 
   logical, private :: irs_runtime_warned = .false.
   logical, private :: time_accurate_warned = .false., k_energy_coupling_warned = .false.
+  ! Grid level in the shell line (ARES_postprocess)
+  logical, private :: shell_level_set = .false., shell_level = .false.
   character(81), private :: RANS_shell_format  =    "('ARES | Iter =', i9, ' | Global iter =', i9, ' | Pressure residual =', E13.6)"
   character(69), private :: URANS_shell_format =    "('ARES | Iter =', i9, ' | Time =', E13.6,  ' | Delta t =', E13.6)"
   character(97), private :: RANS_shell_format_MG  = "('ARES Grid Level', i2, ' | Iter =', i9, ' | Global iter =', i9, ' | Pressure residual =', E13.6)"
@@ -28,6 +30,8 @@ contains
     use ARES_Mod_MPI,        only: mpi_is_root
     use ARES_Mod_Timers,     only: timer_summary
     use ARES_Lib_Newstate,   only: Report_Negative_Turbulence
+    use ARES_Lib_FAS_Guards, only: Report_FAS_Update_Fallbacks
+    use ARES_Lib_Multigrid,  only: Report_FAS_Fallbacks
     use ARES_Lib_Ghost,      only: Report_Wall_Ghosts
     use ARES_Lib_BC_Fluxes_Extrapolation, only: Report_400_Entering, Report_Closed_Faces
     use IR_precision
@@ -41,6 +45,12 @@ contains
     logical  :: iter_based
 
     level = obj_multigrid%MG_level
+
+    ! Grid level in the shell line only when the run solves a coarser level of the grid sequence (from its start level)
+    if (.not. shell_level_set) then
+      shell_level_set = .true.
+      if (level > 1) shell_level = any(obj_multigrid%iter_threshold(2:level) > 0)
+    end if
 
     ! Update IOfield and IOwall solutiontime, on every grid level: a coarse level writes its own solutions
     ! (field-level<L>, wall-level<L>) with its IOfield and IOwall
@@ -111,13 +121,14 @@ contains
       if (mpi_is_root) then
         ! Shell
         if ( obj_time_scheme%time_accurate ) then
-          if (obj_multigrid%MGL > 1 ) then
+          if (shell_level) then
             write (*,URANS_shell_format_MG) level, obj_sim_param%iter_from_call, simulation%domain(1)%time, simulation%domain(1)%dtglobal
           else
-            write (*,URANS_shell_format) obj_sim_param%iter_from_call, simulation%domain(1)%time, simulation%domain(1)%dtglobal
+            write (*,URANS_shell_format) obj_sim_param%iter_from_call, simulation%domain(level)%time, &
+              simulation%domain(level)%dtglobal
           endif
         else
-          if (obj_multigrid%MGL > 1 ) then
+          if (shell_level) then
             write (*,RANS_shell_format_MG) level, obj_sim_param%iter_from_call, obj_sim_param%iter_general, obj_sim_param%residuotot(1)
           else
             write (*,RANS_shell_format) obj_sim_param%iter_from_call, obj_sim_param%iter_general, obj_sim_param%residuotot(1)
@@ -164,6 +175,11 @@ contains
 
       ! Negative turbulence variables after a stage, over the run (collective)
       call Report_Negative_Turbulence()
+
+      ! Multigrid corrections halved or not applied, and coarse smoothing updates halved, the state not being physical,
+      ! over the run (collective)
+      call Report_FAS_Fallbacks()
+      call Report_FAS_Update_Fallbacks()
 
       ! Cuts, floors and table bounds of the ghost cells of walls and 400 faces, over the run (collective)
       call Report_Wall_Ghosts()
@@ -215,13 +231,14 @@ contains
       if (mpi_is_root) then
         if ( mod (simulation%domain(level) % iter, obj_io%shell_diter) == 0d0 ) then
           if (obj_time_scheme%time_accurate) then
-            if (obj_multigrid%MGL > 1 ) then
+            if (shell_level) then
               write (*,URANS_shell_format_MG) level, obj_sim_param%iter_from_call, simulation%domain(1)%time, simulation%domain(1)%dtglobal
             else
-              write (*,URANS_shell_format) obj_sim_param%iter_from_call, simulation%domain(1)%time, simulation%domain(1)%dtglobal
+              write (*,URANS_shell_format) obj_sim_param%iter_from_call, simulation%domain(level)%time, &
+                simulation%domain(level)%dtglobal
             endif
           else
-            if (obj_multigrid%MGL > 1 ) then
+            if (shell_level) then
               write (*,RANS_shell_format_MG) level, obj_sim_param%iter_from_call, obj_sim_param%iter_general, obj_sim_param%residuotot(1)
             else
               write (*,RANS_shell_format) obj_sim_param%iter_from_call, obj_sim_param%iter_general, obj_sim_param%residuotot(1)
@@ -310,13 +327,14 @@ contains
       if (mpi_is_root) then
         if ( mod (simulation%domain(level) % iter, obj_io%shell_diter) == 0d0 ) then
           if (obj_time_scheme%time_accurate) then
-            if (obj_multigrid%MGL > 1 ) then
+            if (shell_level) then
               write (*,URANS_shell_format_MG) level, obj_sim_param%iter_from_call, simulation%domain(1)%time, simulation%domain(1)%dtglobal
             else
-              write (*,URANS_shell_format) obj_sim_param%iter_from_call, simulation%domain(1)%time, simulation%domain(1)%dtglobal
+              write (*,URANS_shell_format) obj_sim_param%iter_from_call, simulation%domain(level)%time, &
+                simulation%domain(level)%dtglobal
             endif
           else
-            if (obj_multigrid%MGL > 1 ) then
+            if (shell_level) then
               write (*,RANS_shell_format_MG) level, obj_sim_param%iter_from_call, obj_sim_param%iter_general, obj_sim_param%residuotot(1)
             else
               write (*,RANS_shell_format) obj_sim_param%iter_from_call, obj_sim_param%iter_general, obj_sim_param%residuotot(1)

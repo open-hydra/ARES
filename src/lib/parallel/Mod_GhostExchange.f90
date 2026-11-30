@@ -126,6 +126,7 @@ module ARES_Mod_GhostExchange
   public :: exchange_ghost_P_post_send, exchange_ghost_P_wait_unpack
   public :: exchange_ghost_P_wait_send
   public :: exchange_ghost_R
+  public :: exchange_ghost_fas_q0
   public :: exchange_ghost_Pg
   public :: exchange_connection_flux
   public :: exchange_velocity_gradient
@@ -967,6 +968,24 @@ contains
     call exchange_R_field_end(domain)
 #endif
   end subroutine exchange_ghost_R
+
+
+  !> Exchange the ghost cells of the coarse correction of the multigrid cycle (fas_q0, ARES_Mod_FAS) between MPI
+  !> ranks: the gc cells across each connection face (101, 201) whose block is on another rank, the cells
+  !> exchange_ghost_R exchanges for R, with its persistent requests and buffers (no other exchange is in flight when
+  !> the correction is prolongated). Call from the primary thread.
+  subroutine exchange_ghost_fas_q0(domain)
+    use ARES_Advanced_Types_m
+
+    implicit none
+    type(ARES_domain_type), intent(inout) :: domain
+
+    if (mpi_size_ <= 1) return
+    call set_active_mg_level(domain%mg_level)
+#ifdef USE_MPI
+    call exchange_fas_q0_field(domain)
+#endif
+  end subroutine exchange_ghost_fas_q0
 
 
   !> Gather all blocks' P interior data to rank 0 for I/O.
@@ -2008,6 +2027,85 @@ contains
       call check_mpi_error(ierr)
     end if
   end subroutine exchange_R_field_end
+
+
+  !> Internal: exchange of fas_q0 as exchange_R_field_begin and exchange_R_field_end do for R, in one call.
+  subroutine exchange_fas_q0_field(domain)
+    use ARES_Advanced_Types_m
+    use ARES_Global_m, only: gc, nprim
+    use mpi
+
+    implicit none
+    type(ARES_domain_type), intent(inout) :: domain
+    ! Local
+    integer :: i, g, b, fg, ierr, buf_pos
+    integer :: Is, Js, Ks, Id, Jd, Kd, di, dj, dk
+    integer :: entry_size
+
+    if (ghost_sched%n_send == 0 .and. ghost_sched%n_recv == 0) return
+
+    entry_size = nprim * gc
+
+    if (ghost_sched%n_recv_ranks > 0) then
+      call MPI_STARTALL(ghost_sched%n_recv_ranks, ghost_sched%R_recv_req_pers, ierr)
+      call check_mpi_error(ierr)
+    end if
+
+    ! Pack: the gc cells of the source block next to the face
+    do fg = 1, ghost_sched%n_send_faces
+      b  = ghost_sched%send_faces(fg)%block
+      di = ghost_sched%send_faces(fg)%di
+      dj = ghost_sched%send_faces(fg)%dj
+      dk = ghost_sched%send_faces(fg)%dk
+      do i = ghost_sched%send_faces(fg)%entry_start, &
+             ghost_sched%send_faces(fg)%entry_start + ghost_sched%send_faces(fg)%entry_count - 1
+        Is = ghost_sched%send_list(i)%src_i
+        Js = ghost_sched%send_list(i)%src_j
+        Ks = ghost_sched%send_list(i)%src_k
+        buf_pos = (i - 1) * entry_size
+        do g = 1, gc
+          ghost_sched%P_send_buf(buf_pos + (g-1)*nprim+1 : buf_pos + g*nprim) = &
+            domain%blk(b)%fas_q0(:, Is+di*(g-1), Js+dj*(g-1), Ks+dk*(g-1))
+        end do
+      end do
+    end do
+
+    if (ghost_sched%n_send_ranks > 0) then
+      call MPI_STARTALL(ghost_sched%n_send_ranks, ghost_sched%R_send_req_pers, ierr)
+      call check_mpi_error(ierr)
+    end if
+
+    if (ghost_sched%n_recv_ranks > 0) then
+      call MPI_WAITALL(ghost_sched%n_recv_ranks, ghost_sched%R_recv_req_pers, &
+                       ghost_sched%mpi_stat(:,1:ghost_sched%n_recv_ranks), ierr)
+      call check_mpi_error(ierr)
+    end if
+
+    ! Unpack: the gc ghost cells of the destination block across the face
+    do fg = 1, ghost_sched%n_recv_faces
+      b  = ghost_sched%recv_faces(fg)%block
+      di = ghost_sched%recv_faces(fg)%di
+      dj = ghost_sched%recv_faces(fg)%dj
+      dk = ghost_sched%recv_faces(fg)%dk
+      do i = ghost_sched%recv_faces(fg)%entry_start, &
+             ghost_sched%recv_faces(fg)%entry_start + ghost_sched%recv_faces(fg)%entry_count - 1
+        Id = ghost_sched%recv_list(i)%dst_i
+        Jd = ghost_sched%recv_list(i)%dst_j
+        Kd = ghost_sched%recv_list(i)%dst_k
+        buf_pos = (i - 1) * entry_size
+        do g = 1, gc
+          domain%blk(b)%fas_q0(:, Id-di*g, Jd-dj*g, Kd-dk*g) = &
+            ghost_sched%P_recv_buf(buf_pos + (g-1)*nprim+1 : buf_pos + g*nprim)
+        end do
+      end do
+    end do
+
+    if (ghost_sched%n_send_ranks > 0) then
+      call MPI_WAITALL(ghost_sched%n_send_ranks, ghost_sched%R_send_req_pers, &
+                       ghost_sched%mpi_stat(:,1:ghost_sched%n_send_ranks), ierr)
+      call check_mpi_error(ierr)
+    end if
+  end subroutine exchange_fas_q0_field
 #endif
 
 

@@ -172,12 +172,75 @@ SU2 lies on ARES along the whole heated section: beyond the first heated face of
 
 ---
 
+## Multigrid cycle
+
+**Case:** `test/HTD-fas`
+
+The multigrid cycle (FAS, [Time Integration](../theory/time-integration.md#multigrid-cycle-fas)) on this case, against
+a run on one level, as the case of `test/HTD` runs. The cycle is that of MOSE, whose V&V has its ideal-gas cases and the
+guidelines ([MOSE, FAS cycles](https://open-hydra.github.io/MOSE/vv/fas-cycles/#guidelines)); this is the real-fluid
+case: the $(p,h)$ table of para-hydrogen, low-Mach preconditioning and SA.
+
+`test/HTD-fas/input.ini` is the `input.ini` of `test/HTD` with a W cycle on four grid levels, 20,000 iterations on each
+coarse level before the cycle, the other keys of `[ARES-Multigrid]` at their defaults ([Convergence &
+Tuning](../user/convergence.md#multigrid-cycle-fas)):
+
+```ini
+[ARES-Multigrid]
+levels = 4
+level4-iter = 20000
+level3-iter = 20000
+level2-iter = 20000
+cycle = w
+
+[ATLAS-Parameters]
+MG-levels = 4
+```
+
+Four levels need cell counts that halve three times: the mesh of `test/HTD-fas` has 32 + 104 cells along the pipe
+instead of 30 + 100, the same 96 cells across, with the same radial distribution and axis. The run on one level is the
+same input without `[ARES-Multigrid]`. Both runs end at the default `res-threshold` ($10^{-10}$), with `iter-threshold`
+above the iterations they need.
+
+The two runs ran at the same time on the same machine, 8 OpenMP threads each on identical cores, and the wall time was
+read every 60 s from their `logfile`.
+
+![Pressure residual against wall time, and wall temperature along the tube: one level and W cycle on four levels](img/htd_fas.png){ width="800" }
+
+*Left, pressure residual against wall time: the W curve begins on the coarse levels; its fine level starts from the
+prolongated solution. Right, wall temperature along the heated tube at the end of the two runs, from `wall.tec`.*
+
+| Pressure residual | One level | W cycle | One level / W |
+|---|---|---|---|
+| $10^{-1}$ | 4.97 h | 1.55 h | 3.2 |
+| $10^{-2}$ | 7.03 h | 2.53 h | 2.8 |
+| $10^{-3}$ | 9.05 h | 3.53 h | 2.6 |
+| $10^{-4}$ | 11.02 h | 4.53 h | 2.4 |
+| $10^{-5}$ | 13.00 h | 5.57 h | 2.3 |
+| $2.34\times10^{-6}$, end of the one level | 14.22 h | 6.18 h | **2.30** |
+
+- The one level ends at $2.34\times10^{-6}$ after 6,170,694 iterations. The W cycle reaches that residual after
+  1,029,500 fine iterations (and 60,000 on the coarse levels), each about 2.5 times as long as one of the one level: a
+  decade takes about 2.0 h on one level, 1.0 h with the cycle.
+- The W cycle ends at $2.0\times10^{-8}$, after 8.17 h: `res-threshold` is relative to the first iteration of each grid
+  level, and the first fine iteration of the cycle, on the prolongated solution, has a residual about 100 times smaller
+  than the first of the one level.
+- After the end of the W cycle the one level ran about 5% faster (fewer runs on the machine): the ratio is, if
+  anything, an underestimate.
+
+The two runs end at the same solution: the wall temperature of the heated pipe ($T_w$ from 139 K to 461 K) differs by at
+most $2\times10^{-5}$ K, and every variable of `field.tec` by at most $9\times10^{-8}$ of its maximum (except $w$, below
+$10^{-16}$ m/s in both).
+
+---
+
 ## What this validates
 
 - The **real-fluid $(p,h)$ tables** under steep property variation near the pseudo-critical line.
 - The **low-Mach preconditioned** scheme on a genuine internal flow.
 - The wall-heating boundary condition, and the location of the **wall-temperature peak** of heat-transfer deterioration (its height is over-predicted by the standard SA, above).
 - Agreement with an independent code (SU2) on the same mesh and SA equation: wall temperature within 5.2 K, bulk temperature within 0.18 K.
+- The multigrid cycle on a real-fluid, preconditioned case: the same solution as one level, 2.3 times faster at equal cores.
 
 !!! warning "Long run"
     HTD is a deep-convergence case (`iter-threshold = 4,000,000`, `cfl = 0.5`). Run it in the background and monitor `logfile`.

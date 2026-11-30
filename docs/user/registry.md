@@ -78,13 +78,22 @@ Each probe named in `[ARES-Probes]` (`probe1 = <name>`) has a section `[<name>]`
 
 ## ARES-Multigrid
 
-Per-level iteration counts. The number of levels is set by `levels` (an integer, default 1, at least 1), read at set-up only and outside the registry; one `levelN-iter` key is registered per level (DocGen registers two levels). The finest level runs `level1-iter` iterations, or `iter-threshold` when `level1-iter` is 0; a coarse level whose `levelN-iter` is 0 runs one iteration, with a warning ([Time Integration](../theory/time-integration.md#multigrid-acceleration)).
+Per-level iteration counts and the keys of the multigrid cycle (FAS, [Time Integration](../theory/time-integration.md#multigrid-cycle-fas), [Convergence & Tuning](convergence.md#multigrid-cycle-fas)). The number of levels is set by `levels` (an integer, default 1, at least 1), read at set-up only and outside the registry; one `levelN-iter` key is registered per level (DocGen registers two levels). The finest level runs `level1-iter` iterations, or `iter-threshold` when `level1-iter` is 0; a coarse level whose `levelN-iter` is 0 runs one iteration, with a warning ([Time Integration](../theory/time-integration.md#multigrid-acceleration)).
 
 | Parameter | Default | Allowed | Required | Description |
 |-----------|---------|---------|----------|-------------|
 | level1-iter | 0 | >= 0 | no | Iterations for multigrid level 1 (re-read at runtime; 0 = iter-threshold on level 1, one iteration on a coarse level) |
 | level2-iter | 0 | >= 0 | no | Iterations for multigrid level 2 (re-read at runtime; 0 = iter-threshold on level 1, one iteration on a coarse level) |
 | prolongated-diter | 0 | >= 0 | no | Coarse levels: least level iterations between two writes of field/wall-prolongated, which are always written at the end of a level (0 = with every field write; re-read at runtime) |
+| cycle | none | none, v, w | no | FAS cycle on the levels below the running one: none = grid sequencing only, v, w (steady runs; a run started without it cannot switch it on) |
+| pre-iter | 2 | >= 0 | no | FAS: smoothing iterations on a level before its coarse-grid visit |
+| post-iter | 0 | >= 0 | no | FAS: smoothing iterations on a level after the coarse-grid correction |
+| coarse-iter | 1 | > 0 | no | FAS: smoothing iterations on the coarsest level of a cycle |
+| damp-restriction | 1.0 | in (0, 1] | no | FAS: factor of the restricted residual in the forcing term of a cycle |
+| damp-prolongation | 0.5 | in (0, 1] | no | FAS: factor of the prolongated coarse-grid correction of a cycle |
+| cycle-start | 0 | >= 0 | no | FAS: iteration of the running level from which the cycle acts; before it the level iterates as in grid sequencing (0: from the first iteration) |
+| cycle-turbulence | .false. | logical | no | FAS: the equations of a one- or two-equation RANS model also on the coarse levels of a cycle, with forcing term and correction (.false.: frozen at the restricted state) |
+| cycle-turbulence-start | 0 | >= 0 | no | FAS: iterations of the running level after cycle-start from which cycle-turbulence acts; before it the RANS equations stay frozen on the coarse levels (0: from the start of the cycle) |
 
 ## ARES-Physics
 

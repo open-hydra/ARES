@@ -25,7 +25,7 @@ ARES/
 │   │   ├── io/              #   File I/O (solution, BCs, probes, walls, thermo)
 │   │   ├── numerics/        #   Numerical methods
 │   │   │   ├── fluxes/      #     convective/diffusive flux, riemann/, bc/
-│   │   │   ├── multigrid/   #     restriction / prolongation
+│   │   │   ├── multigrid/   #     restriction / prolongation, FAS cycle
 │   │   │   ├── space/       #     metrics, reconstruction, limiters, ghosts
 │   │   │   └── time/        #     dt + explicit/ (RK, IRS, preconditioning, newstate)
 │   │   ├── parallel/        #   MPI / OpenMP communication helpers

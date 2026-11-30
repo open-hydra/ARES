@@ -331,7 +331,7 @@ as the set-up left it for the whole run (a new value is ignored, with a warning)
 
 ## Multigrid Acceleration
 
-ARES supports **geometric grid sequencing** with $2\!:\!1$ coarsening per direction to accelerate convergence to steady state: the run starts on the coarsest level, runs its `levelN-iter` iterations, prolongates the solution to the next finer level, and so on down to the finest, one way, from coarse to fine. The number of levels is set by `levels` in `[ARES-Multigrid]`, and the work per level by the `levelN-iter` counts; the finest level runs `level1-iter` iterations, or `iter-threshold` when `level1-iter` is not given (or 0), and a coarse level whose `levelN-iter` is 0 runs one iteration (with a warning).
+ARES supports **geometric grid sequencing** with $2\!:\!1$ coarsening per direction to accelerate convergence to steady state, and on it a multigrid cycle ([below](#multigrid-cycle-fas)): the run starts on the coarsest level, runs its `levelN-iter` iterations, prolongates the solution to the next finer level, and so on down to the finest, one way, from coarse to fine. The number of levels is set by `levels` in `[ARES-Multigrid]`, and the work per level by the `levelN-iter` counts; the finest level runs `level1-iter` iterations, or `iter-threshold` when `level1-iter` is not given (or 0), and a coarse level whose `levelN-iter` is 0 runs one iteration (with a warning).
 
 ### Grid hierarchy
 
@@ -375,9 +375,27 @@ $$
 
 with $a_1 + 2\,a_2 + a_3 = 1$. The weights sum to one, so a uniform field stays uniform.
 
-### No cycles
+### Multigrid cycle (FAS)
 
-There is no V- or W-cycle and no coarse-grid forcing term: each level solves its own discrete equations, and the coarse levels only provide the starting field of the finer ones. Once the finest level runs, the coarse levels are not visited again.
+With `cycle = none`, the default, there is no V- or W-cycle and no coarse-grid forcing term: each level solves its own discrete equations, and the coarse levels only provide the starting field of the finer ones. Once the finest level runs, the coarse levels are not visited again.
+
+With `cycle = v` or `w` of `[ARES-Multigrid]` the levels below the one being computed run a cycle of the Full Approximation Scheme, in the form Jameson gave it for the Euler equations [3]. It is the cycle of MOSE, with the same keys and defaults; its steps, its limits and the choice of its defaults are described in the [MOSE documentation](https://open-hydra.github.io/MOSE/theory/time-integration/#multigrid-cycle-fas). In short: after the first `pre-iter` iterations of every group of `pre-iter + post-iter` iterations of the level being computed $h$, from its iteration `cycle-start`, its residual and its state are restricted to the next coarser level $H$, whose forcing term
+
+$$
+\mathbf P_H = d_r \sum_{\text{fine}\,\in\,\text{coarse}} \left(\mathbf R_h + \mathbf P_h\right) - \mathbf R_H\!\left(\mathbf U_H^{(0)}\right)
+$$
+
+($d_r$ = `damp-restriction`, $\mathbf P_h = 0$ on the level being computed) is added to the residual of every stage of that level. Level $H$ takes `pre-iter` steps (`coarse-iter` on the coarsest level), the coarser levels follow in the same way, once with `v` and twice with `w`, then `post-iter` steps; the change of its state, interpolated with the weights of the [prolongation](#prolongation-coarse-fine) and multiplied by $d_p$ = `damp-prolongation`, is added to level $h$. When the level being computed has converged its residual is zero, and so is the correction: the cycle changes the path to the steady state, not the steady state.
+
+What is specific to ARES:
+
+- The forcing term is built on the residual of the conservation equations (cell integrals: those of the fine cells are summed), before the update maps it to the primitive or preconditioned variables. The steps of the coarse levels therefore go through the update of the run, `integration-variables = prim` or `prec` (with the [low-Mach preconditioning](preconditioning.md)).
+- The restricted state, the correction $\mathbf P_H - \mathbf P_H^{(0)}$ and its prolongation are in the primitive variables $(p, u, v, w, h)$ and the turbulence variables, from which the $(p,h)$ tables give the thermodynamic state with no inversion.
+- On the coarse levels the reconstruction is of first order, the local time step takes `cfl` and `vnn` times the fraction of `cfl-rise-threshold` that the level being computed has reached, and the turbulence equations keep the restricted values. With `cycle-turbulence = .true.` the equations of a one- or two-equation model are solved too, from `cycle-turbulence-start` iterations after `cycle-start`, and a fine cell takes the correction of its turbulence variables first, halved until they stay positive.
+- A stage update of a coarse level, or the correction of a fine cell, whose state is not physical (not finite, pressure not positive, pressure or enthalpy outside the fluid tables) is halved, down to $2^{-10}$ of it, and then dropped, instead of stopping the run; the end of the run prints how many were.
+- The iteration count, the pressure residual and the outputs are those of the level being computed, whose iteration time includes the cycle.
+
+The cycle serves steady runs: ARES stops at set-up with `time-accurate = true`, with `levels = 1`, with `pre-iter + post-iter` below 1 and with `cycle-turbulence = .true.` and the Reynolds-stress model (SSG/LRR). The keys are in the [User Guide](../user/convergence.md#multigrid-cycle-fas), the gains measured on a real-fluid case in [Supercritical Heat Transfer](../vv/htd.md#multigrid-cycle).
 
 ---
 

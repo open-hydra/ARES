@@ -80,7 +80,24 @@ It takes the preconditioned flux `riemann-solver = HLLC Prec` (the set-up stops 
 
 ## Multigrid
 
-`[ARES-Multigrid]` takes one `levelN-iter` per grid level, each becoming that level's iteration budget. Iterating on coarse levels first removes the low-frequency error cheaply; see [Time Integration](../theory/time-integration.md).
+`[ARES-Multigrid]` takes one `levelN-iter` per grid level, each becoming that level's iteration budget. Iterating on coarse levels first removes the low-frequency error cheaply; see [Time Integration](../theory/time-integration.md). The shell line names the grid level (`ARES Grid Level n | Iter = ...`) when the run starts on a coarse level with a `levelN-iter` above 0 on some coarse level; with every coarse `levelN-iter` at 0, each coarse level runs one iteration and the run goes on on the finest level, whose coarser levels serve the multigrid cycle: the shell line is then that of a single grid (`ARES | Iter = ...`).
+
+### Multigrid cycle (FAS)
+
+`cycle` in `[ARES-Multigrid]` makes the levels below the one being computed a multigrid cycle (Full Approximation Scheme, [theory](../theory/time-integration.md#multigrid-cycle-fas)), for steady runs. With `cycle = none`, the default, the coarse levels only give the starting solution of the finer ones (grid sequencing). The levels still run from the coarsest to the finest, so level 2 has its cycle on levels 3, 4, ... and level 1 on levels 2, 3, ...; the coarsest level has none.
+
+```ini
+[ARES-Multigrid]
+levels = 4
+level4-iter = 20000
+level3-iter = 20000
+level2-iter = 20000
+cycle = w
+```
+
+The keys and their defaults are those of MOSE: `cycle` (`none`, `v`, `w`), `pre-iter` (2), `post-iter` (0), `coarse-iter` (1), `damp-restriction` (1.0), `damp-prolongation` (0.5), `cycle-start` (0), `cycle-turbulence` (`.false.`) and `cycle-turbulence-start` (0); their meaning is in the [Parameter Registry](registry.md#ares-multigrid) and in the [MOSE User Guide](https://open-hydra.github.io/MOSE/user/input/#multigrid-cycle-fas). Every key is read again with `input.ini` during the run. The arrays of the cycle are allocated at set-up: `cycle = none` switches it off during the run, but `v` or `w` written during a run started with `none` is an error of the reading (see `ini-error` [below](#steering-a-run-without-restarting-it-ini-diter)), as is every other value that the set-up refuses. The set-up stops the run with `time-accurate = true`, with `levels = 1`, with `pre-iter + post-iter` below 1, and with `cycle-turbulence = .true.` and SSG/LRR.
+
+The settings that MOSE recommends ([guidelines](https://open-hydra.github.io/MOSE/vv/fas-cycles/#guidelines)) hold for ARES: start from the defaults, with no implicit residual smoothing (`irs-beta = 0`); with Spalart–Allmaras try `cycle-turbulence = .true.`; with the k–ω models keep it off. The gains measured on a real-fluid case, the supercritical hydrogen pipe, are in [Supercritical Heat Transfer](../vv/htd.md#multigrid-cycle).
 
 ---
 

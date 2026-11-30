@@ -53,6 +53,7 @@ module ARES_Advanced_Types_m
     real(R8), dimension(:,:,:,:), allocatable :: TE                    ! Truncation error
     real(R8), dimension(:,:,:,:), allocatable :: RC                    ! Conservation form residuals (temporary storage)
     real(R8), dimension(:,:,:,:), allocatable :: RS1, RS2              ! Implicit smoothing residuals (temporary storage)
+    real(R8), dimension(:,:,:,:), allocatable :: fas_q0, fas_f         ! FAS coarse levels: restricted state, forcing term
     real(R8), dimension(:,:,:), allocatable   :: dtlocal               ! Local time step
     type(ARES_tensor_3D_type), allocatable    :: vel_gradient(:,:,:)   ! Gradient of velocity
     real(R8), allocatable                     :: rc_term1(:,:,:)       ! Spalart-Shur rotation/curvature correction terms
@@ -105,6 +106,7 @@ module ARES_Advanced_Types_m
     real(R8)                                         :: time             ! Solution time
     real(R8)                                         :: dtglobal         ! Global dt for time accurate simulation
     integer                                          :: iter, itermax    ! Iteration number
+    logical                                          :: fas_forcing = .false. ! Coarse level of a multigrid cycle (forcing term on)
     integer                                          :: nb, nbound       ! Number of blocks, number of boundary faces
     integer, dimension(:,:), allocatable             :: n_bf             ! Number of bc elements per faces per block
     type(ARES_block_type), dimension(:), allocatable :: blk              ! Allocatable block type
