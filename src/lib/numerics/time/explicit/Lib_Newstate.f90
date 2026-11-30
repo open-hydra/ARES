@@ -4,6 +4,7 @@ module ARES_Lib_Newstate
   implicit none
   private
   public :: Newstate_Preconditioned, Newstate_Primitive, Count_Negative_Turbulence, Report_Negative_Turbulence
+  public :: check_and_fix_state
 
   !> Cell updates of this process in which a stage made nu~, k or omega negative, before the realizability floor
   integer(I8) :: n_negative_turbulence = 0
@@ -20,6 +21,7 @@ contains
     use ARES_Lib_RANS
     use ARES_Lib_IRS
     use ARES_Mod_MPI, only: is_local_block
+    use ARES_Lib_FAS_Guards, only: Halve_Coarse_Update
 
     implicit none
     type(ARES_domain_type), intent(inout) :: domain 
@@ -30,6 +32,7 @@ contains
     logical :: irs_enabled
     real(R8) :: irs_beta
     integer  :: irs_nsm
+    real(R8) :: prim_stage(nprim)   ! state before the stage (coarse level of a multigrid cycle)
 
     n_rk        = obj_time_scheme%n_RK
     irs_enabled = obj_irs%enabled
@@ -48,11 +51,17 @@ contains
         ! Primitive variables residuals computation from conservation form residuals. 
         ! ResCons => ResPrim => ResPrim * dt/V. If no IRS, primitive variables
         ! are also updated. 
+        if ( domain % fas_forcing ) prim_stage = domain % blk(b) % P(:,i,j,k)
         call compute ( domain % blk(b) % P(:,i,j,k), domain % blk(b) % PO(:,i,j,k),    &
                        domain % blk(b) % r(:,i,j,k), domain % blk(b) % dtlocal(i,j,k), &
                        domain % blk(b) % vol(i,j,k), irk, irs_enabled )
 
-        if ( .not.irs_enabled ) call check_and_fix_state(domain%blk(b)%P(:,i,j,k), b, i, j, k)
+        if ( .not.irs_enabled ) then
+          if ( domain % fas_forcing ) &
+            call Halve_Coarse_Update ( domain%blk(b)%P(:,i,j,k), prim_stage, domain%blk(b)%PO(:,i,j,k), &
+                                       domain%blk(b)%r(:,i,j,k), irk, n_rk )
+          call check_and_fix_state(domain%blk(b)%P(:,i,j,k), b, i, j, k)
+        endif
 
       enddo; enddo; enddo
 
@@ -71,10 +80,14 @@ contains
         do i = 1, domain % blk(b) % dim(1)  
 
           !% Apply irk-RK stage to get newstate in primitive variables form.
+          if ( domain % fas_forcing ) prim_stage = domain % blk(b) % P(:,i,j,k)
           domain % blk(b) % P(:,i,j,k) = RK_Stage ( irk, n_rk, &
                                                         domain % blk(b) % P (:,i,j,k), &
                                                         domain % blk(b) % PO(:,i,j,k), &
                                                         domain % blk(b) % r (:,i,j,k)  )
+          if ( domain % fas_forcing ) &
+            call Halve_Coarse_Update ( domain%blk(b)%P(:,i,j,k), prim_stage, domain%blk(b)%PO(:,i,j,k), &
+                                       domain%blk(b)%r(:,i,j,k), irk, n_rk )
           
           call check_and_fix_state(domain%blk(b)%P(:,i,j,k), b, i, j, k)
 
@@ -136,6 +149,7 @@ contains
     use ARES_Lib_IRS
     use ARES_Lib_Preconditioning, only : Comp_Ur
     use ARES_Mod_MPI, only: is_local_block
+    use ARES_Lib_FAS_Guards, only: Halve_Coarse_Update
 
     implicit none
     type(ARES_domain_type), intent(inout) :: domain 
@@ -146,6 +160,7 @@ contains
     logical :: irs_enabled
     real(R8) :: irs_beta
     integer  :: irs_nsm
+    real(R8) :: prim_stage(nprim)   ! state before the stage (coarse level of a multigrid cycle)
 
     n_rk        = obj_time_scheme%n_RK
     irs_enabled = obj_irs%enabled
@@ -161,11 +176,17 @@ contains
       do j = 1, domain % blk(b) % dim(2)
       do i = 1, domain % blk(b) % dim(1)
 
+        if ( domain % fas_forcing ) prim_stage = domain % blk(b) % P(:,i,j,k)
         call compute ( domain % blk(b) % P(:,i,j,k), domain % blk(b) % PO(:,i,j,k),    &
                        domain % blk(b) % r(:,i,j,k), domain % blk(b) % dtlocal(i,j,k), &
                        domain % blk(b) % vol(i,j,k), irk, irs_enabled )
 
-        if ( .not.irs_enabled ) call check_and_fix_state(domain%blk(b)%P(:,i,j,k), b, i, j, k)
+        if ( .not.irs_enabled ) then
+          if ( domain % fas_forcing ) &
+            call Halve_Coarse_Update ( domain%blk(b)%P(:,i,j,k), prim_stage, domain%blk(b)%PO(:,i,j,k), &
+                                       domain%blk(b)%r(:,i,j,k), irk, n_rk )
+          call check_and_fix_state(domain%blk(b)%P(:,i,j,k), b, i, j, k)
+        endif
 
       enddo; enddo; enddo
 
@@ -184,10 +205,14 @@ contains
         do i = 1, domain % blk(b) % dim(1)  
 
           !% Apply irk-RK stage to get newstate in primitive variables form.
+          if ( domain % fas_forcing ) prim_stage = domain % blk(b) % P(:,i,j,k)
           domain % blk(b) % P(:,i,j,k) = RK_Stage ( irk, n_rk, &
                                                         domain % blk(b) % P (:,i,j,k), &
                                                         domain % blk(b) % PO(:,i,j,k), &
                                                         domain % blk(b) % r (:,i,j,k)  )
+          if ( domain % fas_forcing ) &
+            call Halve_Coarse_Update ( domain%blk(b)%P(:,i,j,k), prim_stage, domain%blk(b)%PO(:,i,j,k), &
+                                       domain%blk(b)%r(:,i,j,k), irk, n_rk )
           
           call check_and_fix_state(domain%blk(b)%P(:,i,j,k), b, i, j, k)
 

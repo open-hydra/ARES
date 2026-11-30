@@ -70,7 +70,7 @@ These are read by ARES and validated against the registry.
 | `[ARES-Numerics]` | Time/space discretization, Riemann solver, CFL, IRS, preconditioning | [→](registry.md#ares-numerics) |
 | `[ARES-IO]` | Output formats, frequencies, and variables | [→](registry.md#ares-io) |
 | `[ARES-Probes]` | Point probes for time-history recording | [→](registry.md#ares-probes) |
-| `[ARES-Multigrid]` | Per-level multigrid iteration counts (the finest level runs `level1-iter`, or `iter-threshold` when `level1-iter` is not given) | [→](registry.md#ares-multigrid) |
+| `[ARES-Multigrid]` | Per-level multigrid iteration counts (the finest level runs `level1-iter`, or `iter-threshold` when `level1-iter` is not given) and the multigrid cycle (FAS) | [→](registry.md#ares-multigrid) |
 
 !!! note "Turbulence sources in time-accurate runs"
     In time-accurate RANS runs (`time-accurate = .true.`, or a time-accurate HYDRA coupling) the turbulence sources

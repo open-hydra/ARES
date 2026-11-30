@@ -65,6 +65,7 @@ The validation cases are 2-D real-fluid turbulent flows; two fast verification c
 |----------------|------|-------|-----------|
 | `test/flat-plate-turbulent-tmr` | [Turbulent flat plate](2D-flat-plate-turbulent.md) | air (perfect gas) | SA, SST, Wilcox 2006, SSG-LRR on three TMR grids: grid limit vs. CFL3D / FUN3D / TAU |
 | `test/HTD` | [HTD](htd.md) | para-hydrogen | supercritical, preconditioned, 2-block axisymmetric |
+| `test/HTD-fas` | [HTD, multigrid cycle](htd.md#multigrid-cycle) | para-hydrogen | W cycle on 4 grid levels against one level |
 | `test/Prt-correction` | [Prt correction](prt-correction.md) | water (constant-property table) | SA-rough + `Prt-correction` |
 | `test/compressible-nozzle` | [NICFD nozzle](nicfd-nozzle.md) | MDM (siloxane) | non-ideal transonic expansion, SST, planar 2-D |
 | `test/real-fluid-shock-tube` | [Shock tube](real-fluid-shock-tube.md) | CO2 | exact real-fluid Riemann solution, 1-D, CI |

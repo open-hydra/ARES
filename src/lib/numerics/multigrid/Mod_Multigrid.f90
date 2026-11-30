@@ -32,6 +32,13 @@ contains
         simulation%domain(m) % Blk(b) % Dim = simulation%domain(m-1) % Blk(b) % Dim / rap
         simulation%domain(m) % Blk(b) % Dim(3) = Max ( 1, simulation%domain(m) % Blk(b) % Dim(3) ) ! 2D case
         call Allocate_Block ( simulation%domain(m) % Blk(b), simulation%domain(m) % Blk(b) % Dim )
+        ! Multigrid cycle: restricted state and forcing term of the coarse levels (ARES_Mod_FAS)
+        if (obj_multigrid%cycle_at_setup) then
+          allocate ( simulation%domain(m) % Blk(b) % fas_q0, simulation%domain(m) % Blk(b) % fas_f, &
+                     mold = simulation%domain(m) % Blk(b) % P )
+          simulation%domain(m) % Blk(b) % fas_q0 = 0d0
+          simulation%domain(m) % Blk(b) % fas_f  = 0d0
+        endif
       enddo
 
       call Coarse_Grid ( simulation%domain(m-1), simulation%domain(m) )

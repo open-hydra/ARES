@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Multigrid cycle (FAS, Jameson 1983), the cycle of MOSE with its keys and defaults: `cycle` (`none`, `v`, `w`),
+  `pre-iter`, `post-iter`, `coarse-iter`, `damp-restriction`, `damp-prolongation`, `cycle-start`, `cycle-turbulence`
+  and `cycle-turbulence-start` in `[ARES-Multigrid]`, for steady runs. The forcing term is built on the conservative
+  residual before the update maps it to the primitive or preconditioned variables, so the coarse levels take the
+  update of the run, `prim` or `prec`; restricted state and correction in the primitive variables; on the coarse
+  levels first-order reconstruction, the RANS equations at the restricted state unless `cycle-turbulence`, and a stage
+  update or a correction whose state is not physical (outside the fluid tables) halved, then dropped. The correction
+  is exchanged across MPI ranks. `cycle = none`, the default, writes the files of the grid sequencing bit for bit. CI
+  tests `Multigrid.NoneInert`, `Multigrid.Start`, `Multigrid.Checks` and, with MPI, `MPIMultigrid`
+  (`test/multigrid-fas`). `test/HTD-fas`: the HTD case on four grid levels with a W cycle, 2.3 times faster than one
+  level at equal cores to the same solution (`docs/vv/htd.md`).
 - `test/flat-plate-turbulent-tmr`: the turbulent flat plate of the NASA TMR set up as the MOSE case of the same name:
   SA, SST, Wilcox 2006 and SSG/LRR-omega on the three TMR grids 35x25, 69x49 and 137x97 (300,000 iterations each),
   at 555 K and 1e5 Pa with a perfect gas of constant viscosity (the gas of MOSE: a (p,h) table of ATLAS GPB,

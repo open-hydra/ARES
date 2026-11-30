@@ -3,7 +3,7 @@ module ARES_Mod_Explicit
 
   implicit none
   private
-  public :: Explicit_Step
+  public :: Explicit_Step, Assemble_Residual, Smoothing_Step
 
 contains
 
@@ -12,10 +12,6 @@ contains
     use ARES_Config_Types_m
     use ARES_Global_m
     use ARES_Mod_dt,         only: Set_Global_dt, Compute_dt
-    use ARES_Lib_Ghost,      only: Fill_Ghost_Cell
-    use ARES_Mod_Fluxes,     only: Fluxes, Zero_W_Residual, Zero_V_Residual, Viscous_Variables
-    use ARES_Mod_BC_Fluxes,  only: BC_Fluxes
-    use ARES_Lib_RANS,       only: RANS_Source_Terms
     use ARES_Lib_SST,        only: SST_Asymptotic_Wall_Omega
     use ARES_Mod_Newstate,   only: RK_Newstate
     use ARES_Mod_Diagnostic, only: Compute_Residual
@@ -61,18 +57,7 @@ contains
 
     rk: do i_rk = 1, obj_time_scheme%n_RK
 
-      call Fill_Ghost_Cell ( domain(level) )               ! Fill ghost cells
-      if (model>0) call Viscous_Variables ( domain(level) ) ! Viscous variables of the cells, for the viscous fluxes
-      call Fluxes ( domain(level) )                        ! Convective and Diffusive fluxes
-      call BC_Fluxes ( domain(level) )                     ! Boundary fluxes
-
-      call External_Function ()                            ! The procedure of the caller (ARES_external_function)
-
-      if (model==2) &
-        call RANS_Source_Terms ( domain(level) )           ! RHS of turbulence equations (the ghost cells of the fluxes)
-
-      if (freeze_w) call Zero_W_Residual ( domain(level) ) ! Quasi-2D, symmetry k faces: w not integrated
-      if (freeze_v) call Zero_V_Residual ( domain(level) ) ! 1-D, symmetry j faces: v not integrated
+      call Assemble_Residual ( domain(level), External_Function ) ! Residual of the stage
 
       call RK_Newstate ( domain(level), i_rk )             ! State update
 
@@ -167,6 +152,71 @@ contains
     endif
 
   end subroutine Explicit_Step
+
+
+  !> Residual of the domain for its current state: fluxes, boundary fluxes and source terms. Call it inside a parallel
+  !> region
+  subroutine Assemble_Residual ( domain, External_Function )
+    use ARES_Advanced_Types_m
+    use ARES_Config_Types_m
+    use ARES_Global_m
+    use ARES_Lib_Ghost,      only: Fill_Ghost_Cell
+    use ARES_Mod_Fluxes,     only: Fluxes, Zero_W_Residual, Zero_V_Residual, Viscous_Variables
+    use ARES_Mod_BC_Fluxes,  only: BC_Fluxes
+    use ARES_Lib_RANS,       only: RANS_Source_Terms
+    implicit none
+    type(ARES_domain_type), intent(inout) :: domain
+    procedure(ARES_external_function)     :: External_Function
+
+    call Fill_Ghost_Cell ( domain )                      ! Fill ghost cells
+    if (model>0) call Viscous_Variables ( domain )       ! Viscous variables of the cells, for the viscous fluxes
+    call Fluxes ( domain )                               ! Convective and Diffusive fluxes
+    call BC_Fluxes ( domain )                            ! Boundary fluxes
+
+    call External_Function ()                            ! The procedure of the caller (ARES_external_function)
+
+    if (model==2) &
+      call RANS_Source_Terms ( domain )                  ! RHS of turbulence equations (the ghost cells of the fluxes)
+
+    if (freeze_w) call Zero_W_Residual ( domain )        ! Quasi-2D, symmetry k faces: w not integrated
+    if (freeze_v) call Zero_V_Residual ( domain )        ! 1-D, symmetry j faces: v not integrated
+
+  end subroutine Assemble_Residual
+
+
+  !> One step of a coarse level of the multigrid cycle: the stages of Explicit_Step with the forcing term (Jameson 1983),
+  !> without residual monitor or output. ramp scales the CFL and VNN numbers
+  subroutine Smoothing_Step ( domain, ramp, External_Function )
+    use ARES_Advanced_Types_m
+    use ARES_Config_Types_m
+    use ARES_Global_m
+    use ARES_Mod_dt,         only: Compute_dt
+    use ARES_Lib_SST,        only: SST_Asymptotic_Wall_Omega
+    use ARES_Mod_Newstate,   only: RK_Newstate
+    use ARES_Lib_Multigrid,  only: Add_FAS_Forcing
+    implicit none
+    type(ARES_domain_type), intent(inout) :: domain
+    real(R8), intent(in) :: ramp
+    procedure(ARES_external_function)     :: External_Function
+    ! Local
+    integer :: i_rk
+
+    domain % dtglobal = 1d5
+    call Compute_dt ( domain, obj_time_scheme%cfl * ramp, obj_time_scheme%vnn * ramp, 0 )
+
+    !$omp parallel
+    call Copy_State ( domain )
+
+    do i_rk = 1, obj_time_scheme%n_RK
+      call Assemble_Residual ( domain, External_Function ) ! Residual of the stage
+      call Add_FAS_Forcing ( domain )                      ! Forcing term
+      call RK_Newstate ( domain, i_rk )                    ! State update
+      if ( model==2 .and. obj_rans%sst_asymptotic ) &
+        call SST_Asymptotic_Wall_Omega ( domain )          ! Impose asymptotic omega on near-wall cells
+    enddo
+    !$omp end parallel
+
+  end subroutine Smoothing_Step
 
 
   subroutine Copy_State ( domain )

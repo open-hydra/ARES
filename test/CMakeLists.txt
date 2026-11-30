@@ -21,11 +21,28 @@ ares_test(LowMachCylinder low-mach-cylinder 3
 ares_test(Manifold manifold 1
   "Manifold (501): a CO2 duct cut in two joined by a lumped plenum gives the one-block duct; the ratios of the link act")
 
+# The multigrid cycle (FAS) on a two-block turbulent flat plate, three grid levels, each in its own runs/<mode>
+ares_test(Multigrid.NoneInert multigrid-fas 1
+  "cycle = none with the other keys of the FAS cycle set writes the files of the run without them, bit for bit" inert)
+ares_test(Multigrid.Start multigrid-fas 1
+  "FAS cycle from cycle-start and Spalart-Allmaras in it from cycle-turbulence-start: as a restart, bit for bit" start)
+ares_test(Multigrid.Checks multigrid-fas 1
+  "a FAS cycle that cannot work stops at the set-up and at a reading of input.ini, the grid level in the shell line"
+  checks)
+
 # The manifold across MPI ranks: the two sides of the manifold on two ranks give the fields of one rank bit for bit. It
 # runs mpiexec ($ARES_MPIEXEC), so it is not a ci test (those run as one process): ctest -L mpi
 if(USE_MPI)
   add_test(NAME MPIManifold COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/manifold/run.sh mpi)
   set_tests_properties(MPIManifold PROPERTIES
+    ENVIRONMENT "ARES_BIN=$<TARGET_FILE:${solver}>;ARES_MPIEXEC=${MPIEXEC_EXECUTABLE}"
+    LABELS "mpi"
+    PROCESSORS 2
+    TIMEOUT 600)
+  # The FAS cycle across MPI ranks: the two blocks of the flat plate of multigrid-fas on two ranks, the correction of the
+  # coarse levels prolongated across the connection face between them, give the files of one rank bit for bit
+  add_test(NAME MPIMultigrid COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/multigrid-fas/run.sh mpi)
+  set_tests_properties(MPIMultigrid PROPERTIES
     ENVIRONMENT "ARES_BIN=$<TARGET_FILE:${solver}>;ARES_MPIEXEC=${MPIEXEC_EXECUTABLE}"
     LABELS "mpi"
     PROCESSORS 2

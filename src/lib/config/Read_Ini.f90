@@ -98,7 +98,8 @@ contains
 
   !> input.ini read again during the run, every ini-diter iterations (ARES_postprocess, at iteration iter). The values
   !> read again keep to the rules of the registry, as at set-up (Check_Input in Wrap_Setup). An error of the reading (a
-  !> file that cannot be read, a value that does not read as its type, is out of its rule or is not finite) stops
+  !> file that cannot be read, a value that does not read as its type, is out of its rule or is not finite, the
+  !> multigrid cycle switched on in a run started without it and the keys of the cycle (Cycle_Error)) stops
   !> the run with ini-error = stop, as at set-up. With ini-error = warn, the default, the reading is not taken: a warning
   !> gives the iteration and the error (Write_Not_Taken), and the run goes on with every value it had before the reading,
   !> those of the keys of the same reading that were right too (Save_Values before Load_Ini, Restore_Values on the
@@ -113,6 +114,8 @@ contains
     use ARES_Backend_INI,    only: Load_Ini
     use ARES_Input_Registry
     use ARES_Config_Types_m, only: obj_io
+    use ARES_Assign_Setup,   only: Cycle_Error
+    use ARES_Parameters_m,   only: codename
     use ARES_Mod_MPI,        only: mpi_rank_, mpi_allreduce_max_r8, mpi_allreduce_min_r8, mpi_stop_all
     use iso_fortran_env,     only: R8 => real64
     implicit none
@@ -120,6 +123,7 @@ contains
     ! Local
     type(file_ini) :: fini
     character(len=1024) :: out
+    character(len=:), allocatable :: reason_cycle, key_cycle   ! The error of the multigrid cycle and its key (Cycle_Error)
     real(R8) :: flag, flag_all, first
     logical  :: warn, taken
 
@@ -137,6 +141,12 @@ contains
     ! Validate registry: the values read again keep to the rules of the registry, as at setup. The rule broken is
     ! written once, by the first rank that found it (rank 0: every rank checks the same text)
     out = Validate_Registry()
+    ! the multigrid cycle switched on in a run started without it, and its keys against the checks of the set-up
+    if (index(out,'ERROR') == 0) then
+      call Cycle_Error(reason_cycle, key_cycle)
+      if (len(reason_cycle) > 0) &
+        out = '[ERROR] input.ini, ['//trim(codename)//'-Multigrid] '//key_cycle//': '//reason_cycle(9:)
+    end if
     flag = 0.0_R8
     if (index(out,'ERROR') > 0) flag = 1.0_R8
     call mpi_allreduce_max_r8(flag, flag_all)
