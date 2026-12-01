@@ -20,6 +20,8 @@ ares_test(LowMachCylinder low-mach-cylinder 3
   "Preconditioning: Mach-independent Cp of CO2 past a cylinder, prim loses it")
 ares_test(Manifold manifold 1
   "Manifold (501): a CO2 duct cut in two joined by a lumped plenum gives the one-block duct; the ratios of the link act")
+ares_test(CutOverlap cut-overlap 1
+  "boundary codes 105 and 106 (cut-overlap) stop the run at set-up with their message")
 
 # The multigrid cycle (FAS) on a two-block turbulent flat plate, three grid levels, each in its own runs/<mode>
 ares_test(Multigrid.NoneInert multigrid-fas 1

@@ -319,6 +319,7 @@ The codes ARES reads (`IO_BC`, `Mod_BC_Fluxes`), with the `[BCB]` type that prod
 | `102` | `chimera`       | Overset interface: the two ghost cells take the volume-fraction mean of the donor-cell primitives | `n1 n2`, then `n1+n2` lines `bD iD jD kD vol_frac` |
 | `103` | —               | Multi-solver (HYDRA) coupling: symmetry wall + external flux | `bS iS jS kS fS d11 d12 d21 d22 [ks]` |
 | `104` | —               | Multi-solver (HYDRA-AF) coupling on a non-conforming interface: as `103`, with the partner cells found from the donors | `n1 n2 [ks]`, then `n1+n2` lines `bD iD jD kD vol_frac` (FUSS donors) |
+| `105`, `106` | —               | Cut-overlap: not supported by this version, ARES stops at set-up with `[ERROR] ARES: boundary code 105/106 (cut-overlap) is not supported by this version` | as `102` |
 | `200` | `axisymmetric`  | Rotational periodicity of a wedge or sector: the two k faces (5 and 6) of one block | — |
 | `201` | `periodic`      | Periodic face pair (dispatched as a connection) | — |
 | `300` | `symmetry` / `wall` (no data) | Symmetry plane / inviscid slip wall | — |

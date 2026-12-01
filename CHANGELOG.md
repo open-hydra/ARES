@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Boundary codes `105` and `106` (cut-overlap) stop the run at set-up with
+  `[ERROR] ARES: boundary code 105/106 (cut-overlap) is not supported by this version`, in place of the message of a
+  type ARES does not have; test `CutOverlap`.
 - Multigrid cycle (FAS, Jameson 1983), the cycle of MOSE with its keys and defaults: `cycle` (`none`, `v`, `w`),
   `pre-iter`, `post-iter`, `coarse-iter`, `damp-restriction`, `damp-prolongation`, `cycle-start`, `cycle-turbulence`
   and `cycle-turbulence-start` in `[ARES-Multigrid]`, for steady runs. The forcing term is built on the conservative
