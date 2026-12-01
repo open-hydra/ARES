@@ -38,6 +38,7 @@ Block 1, cell $(1,1,1)$, face 1, type `404`; then $T$, $g$, the two flow angles 
 | `102` | `chimera` | Overset interface: ghost cells from donor cells | `n1 n2`, then `n1+n2` lines `bD iD jD kD vol_frac` |
 | `103` | — | Coupling with another Hydra solver: symmetry wall plus an external flux | `bS iS jS kS fS d11 d12 d21 d22 [ks]` |
 | `104` | — | As `103`, on a non-conforming interface | `n1 n2 [ks]`, then `n1+n2` donor lines |
+| `105`, `106` | — | Cut-overlap: not supported by this version, ARES stops at set-up with `[ERROR] ARES: boundary code 105/106 (cut-overlap) is not supported by this version` | as `102` |
 | `200` | `axisymmetric` | Rotational periodicity of a wedge or sector (faces 5 and 6 of one block) | — |
 | `201` | `periodic` | Periodic face pair | — |
 | `300` | `symmetry`, or `wall` with no data | Symmetry plane, slip wall | — |

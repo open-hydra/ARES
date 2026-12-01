@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Boundary codes `105` and `106` (cut-overlap) stop the run at set-up with
+  `[ERROR] ARES: boundary code 105/106 (cut-overlap) is not supported by this version`, in place of the message of a
+  type ARES does not have; test `CutOverlap`.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

@@ -131,6 +131,14 @@ contains
           read( unitfile,*,iostat=ios )
         enddo
       case(0, 200, 300, 400) ! no property line (0: the null type)
+      case(105, 106)
+        ! Cut-overlap: not read by this version
+        if ( ios == 0 ) then
+          obj_io_bc%error_message = '[ERROR] ARES: boundary code 105/106 (cut-overlap) is not supported by this version'
+          close(unitfile)
+          ios = 1
+          return
+        end if
       case default
         ! A type ARES does not have: its property line, if any, would be counted as a record. At the end of the file
         ! (ios /= 0) ti is the type of the last record, already counted
