@@ -12,7 +12,7 @@ against the measured wall and bulk temperatures and an SU2 solution of the same 
 | `input.ini` | ARES, GPB, ICB and BCB setup |
 | `ARES.sh` | link to `../compressible-nozzle/ARES.sh` (`solve`, `kill`; the options before the task) |
 | `MESH/mesh.tec` | the mesh: two blocks, an adiabatic entrance (30 cells along) and the heated pipe (100), 96 cells across, an axisymmetric wedge of 1 degree |
-| `reference/validate_htd.py` | wall and bulk temperatures of ARES (from `OUTPUT/field.tec` and `INPUT/thermo.dat`) against the experiment, embedded in the script, and SU2; writes `reference/Tbulk.png`, `Twall.png` (not versioned) |
+| `reference/validate_htd.py` | wall and bulk temperatures of ARES (from `OUTPUT/field.tec` and `INPUT/thermo.dat`) against the experiment, embedded in the script, and SU2; writes `reference/htd_Tbulk.svg`, `htd_Twall.svg` (not versioned; the figures of `docs/vv/htd.md`) |
 | `reference/su2_field.txt` | the SU2 8.6 field of the case (SA with the convection of the SA variable in conservation form) |
 
 ## Setup notes
