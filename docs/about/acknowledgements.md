@@ -1,36 +1,19 @@
 # Acknowledgements
 
-ARES is developed and maintained by a team of contributors within the **Hydra** project. The authors to cite are listed in [`CITATION.cff`](https://github.com/open-hydra/ARES/blob/main/CITATION.cff) at the repository root.
-
-## Original Authors
-
-- Andrea Giacomi
-
-## Present Maintainers
-
-- Andrea Giacomi
-- Marco Grossi
-- Alessio Sereno
-- Vincenzo Barbato
-- Alessandro Montanari
-- Alex Falco
-- Giacomo Passarani
-- Marco Fabiani
-- Gianluca Cocirla
-
----
+To cite ARES, use the authors and the version given in [`CITATION.cff`](https://github.com/open-hydra/ARES/blob/main/CITATION.cff) at the repository root.
 
 ## Built On
 
 ARES stands on several open-source libraries:
 
-| Library | Role | Author |
-|---------|------|--------|
-| [FLINT](https://github.com/MarcoGrossi92/FLINT) | Real-fluid thermodynamic & transport tables | M. Grossi |
-| [ORION](https://github.com/MarcoGrossi92/ORION) | Multi-format structured-grid I/O | M. Grossi |
-| [FiNeR](https://github.com/szaghi/FiNeR) | INI configuration parser | S. Zaghi |
+| Library | Role |
+|---------|------|
+| [FLINT](https://github.com/MarcoGrossi92/FLINT) | Real-fluid thermodynamic & transport tables |
+| [ORION](https://github.com/MarcoGrossi92/ORION) | Multi-format structured-grid I/O |
+| [OSLO](https://github.com/MarcoGrossi92/OSLO) | ODE integrators, required by FLINT |
+| [FiNeR](https://github.com/szaghi/FiNeR) | INI configuration parser |
 
-- **FLINT** reads and interpolates the tabulated $(p,h)$ real-fluid equation of state and transport properties that make ARES a real-fluid solver; ATLAS GPB writes the tables, from CoolProp or the other sources of [Gas Properties](../user/gas-properties.md).
+- **FLINT** reads and interpolates the tabulated $(p,h)$ real-fluid equation of state and transport properties that make ARES a real-fluid solver; ATLAS GPB writes the tables, from CoolProp or the other sources of [Real-fluid tables](../user-guide/phase.md).
 - **ORION** handles all structured-grid input and output across the Tecplot (ASCII / binary via TecIO) and VTK formats.
 - **FiNeR** parses the `input.ini` configuration that drives both ARES and the registry-based parameter documentation.
 
@@ -42,7 +25,7 @@ It is also indebted to the wider CFD community whose methods it implements — t
 
 This documentation is built with:
 
-- **[MkDocs](https://www.mkdocs.org/)** — static-site generator.
+- **[Zensical](https://zensical.org/)** — static-site generator, reading the MkDocs configuration.
 - **[Material for MkDocs](https://squidfunk.github.io/mkdocs-material/)** — theme and UI components.
 - **MathJax** (via `pymdownx.arithmatex`) for the equations and **Mermaid** (via `pymdownx.superfences`) for the diagrams.
 

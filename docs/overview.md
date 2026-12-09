@@ -21,7 +21,7 @@ ARES is the **real-fluid compressible-flow solver** of the **Hydra** CFD ecosyst
 | [**GROOT**](https://github.com/open-hydra/GROOT) | Radiative-transfer solver | Separate package |
 
 !!! info "ARES and ATLAS"
-    The data ARES consumes (mesh, initial conditions, boundary conditions, real-fluid property tables) is **produced by ATLAS**. In the Hydra workflow, a single `input.ini` drives both: ATLAS reads its own `[GPB-*]`, `[ICB-*]` and `[BCB-*]` sections, with the mesh, to generate the case data in `INPUT/`, and ARES reads its `[ARES-*]` sections to solve. See the [User Guide](user/using.md) for the file formats if you prepare the input manually.
+    The data ARES consumes (mesh, initial conditions, boundary conditions, real-fluid property tables) is **produced by ATLAS**. In the Hydra workflow, a single `input.ini` drives both: ATLAS reads its own `[GPB-*]`, `[ICB-*]` and `[BCB-*]` sections, with the mesh, to generate the case data in `INPUT/`, and ARES reads its `[ARES-*]` sections to solve. See the [User Guide](user-guide/run-a-case.md) for the file formats if you prepare the input manually.
 
 ---
 
@@ -55,7 +55,7 @@ ARES evaluates thermodynamic and transport properties from **tabulated real-flui
 | Thermal conductivity $\lambda(p,h)$ | Interpolated from the transport table |
 | Back-end | The tables of ATLAS GPB: CoolProp, a Cantera cubic equation of state, a `custom.py` fluid or constant properties |
 
-See [Real-Fluid Thermodynamics](theory/thermo.md) for details.
+See [Real-Fluid Thermodynamics](theory/physics/thermo/index.md) for details.
 
 ### Turbulence
 
@@ -75,7 +75,7 @@ All turbulence models are RANS eddy-viscosity (or Reynolds-stress) closures sele
 
 Density-based schemes lose accuracy and stall in convergence as $M \to 0$, because the disparity between the acoustic and convective wave speeds makes the system stiff. ARES applies a **Weiss–Smith-type preconditioner** to the time derivative, rescaling the acoustic eigenvalues toward the convective speed. It is activated by setting `integration-variables = prec` in `[ARES-Numerics]`, which also enables the preconditioned Riemann solvers (`PLLF`, `HLLC Prec`).
 
-See [Low-Mach Preconditioning](theory/preconditioning.md).
+See [Low-Mach Preconditioning](theory/numerics/time/preconditioning.md).
 
 ---
 
@@ -144,8 +144,8 @@ See [Low-Mach Preconditioning](theory/preconditioning.md).
 | Section | What you'll find |
 |---------|-----------------|
 | [**Getting Started**](getting-started/index.md) | Installation, prerequisites, and first run |
-| [**User Guide**](user/index.md) | Running simulations, configuring input files, boundary conditions, output |
-| [**Input File Reference**](user/input.md) | `input.ini` structure, all sections, auto-generated parameter registry |
+| [**User Guide**](user-guide/index.md) | Running simulations, configuring input files, boundary conditions, output |
+| [**Input File Reference**](user-guide/input-file.md) | `input.ini` structure, all sections, auto-generated parameter registry |
 | [**Theory Guide**](theory/index.md) | Governing equations, numerical methods, preconditioning, turbulence, real-fluid thermodynamics |
 | [**Verification & Validation**](vv/index.md) | Worked examples validated against exact or reference solutions |
 | [**Developer Guide**](development/index.md) | Repository architecture, testing framework, contribution guidelines |

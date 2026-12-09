@@ -65,6 +65,13 @@ import sys
 import numpy as np
 import matplotlib.pyplot as plt
 
+# The figures of the V&V pages: SVG with text, grey on a transparent background, readable in both themes
+GREY = '#8a8a8a'
+plt.rcParams.update({'svg.fonttype': 'none', 'font.family': 'sans-serif',
+                     'text.color': GREY, 'axes.labelcolor': GREY, 'axes.edgecolor': GREY,
+                     'xtick.color': GREY, 'ytick.color': GREY, 'grid.color': GREY,
+                     'savefig.transparent': True})
+
 try:
     from scipy.optimize import brentq
     _HAVE_SCIPY = True
@@ -85,15 +92,15 @@ INI      = os.path.join(HERE, "input.ini")
 
 
 def save_figures(outdir=None):
-    """Save every open matplotlib figure into <outdir> (default: reference/),
-       using each figure's short label (set via num= at creation) as file name."""
+    """Save every open matplotlib figure into <outdir> (default: reference/) as prt_<label>.svg, the names of the
+       figures of docs/vv/prt-correction.md."""
     outdir = outdir or os.path.join(HERE, "reference")
     os.makedirs(outdir, exist_ok=True)
     for num in plt.get_fignums():
         fig = plt.figure(num)
         name = fig.get_label() or f"fig{num}"
-        path = os.path.join(outdir, name + ".png")
-        fig.savefig(path, dpi=150, bbox_inches="tight")
+        path = os.path.join(outdir, "prt_" + name + ".svg")
+        fig.savefig(path, bbox_inches="tight", metadata={"Date": None})
         print(f"  saved figure -> {path}")
 
 KARMAN   = 0.41        # von Karman constant (not used directly here)
@@ -269,7 +276,7 @@ def main():
     # Fig 2 -- non-dimensional Nusselt (Fig. 9 style)
     fig2, ax = plt.subplots(figsize=(7, 5), num="Nu")
     ax.plot(xD, nu_ratio, "r-", lw=1.8, label=r"ARES ($SA$ - $Pr_t$ correction)")
-    ax.axhline(REF_NU_RATIO_EQ11, color="k", ls=":", lw=1.4,
+    ax.axhline(REF_NU_RATIO_EQ11, color=GREY, ls=":", lw=1.4,
                label="reference")
     ax.axhline(REF_NU_RATIO_NOCORR, color="grey", ls="--", lw=1.4,
                label=r"$SA$, no correction")

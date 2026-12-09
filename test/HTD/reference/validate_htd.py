@@ -1,6 +1,13 @@
 import os
 import numpy as np
 import matplotlib.pyplot as pl
+
+# The figures of the V&V pages: SVG with text, grey on a transparent background, readable in both themes
+GREY = '#8a8a8a'
+pl.rcParams.update({'svg.fonttype': 'none', 'font.family': 'sans-serif',
+                     'text.color': GREY, 'axes.labelcolor': GREY, 'axes.edgecolor': GREY,
+                     'xtick.color': GREY, 'ytick.color': GREY, 'grid.color': GREY,
+                     'savefig.transparent': True})
 import re
 import pandas as pd
 
@@ -12,15 +19,15 @@ PER SQUARE INCH ABSOLUTE"""
 
 
 def save_figures(outdir=None):
-    """Save every open matplotlib figure into <outdir> (default: this folder),
-       using each figure's short label (set via num= at creation) as file name."""
+    """Save every open matplotlib figure into <outdir> (default: this folder) as htd_<label>.svg, the names of the
+       figures of docs/vv/htd.md."""
     outdir = outdir or os.path.dirname(os.path.abspath(__file__))
     os.makedirs(outdir, exist_ok=True)
     for num in pl.get_fignums():
         fig = pl.figure(num)
         name = fig.get_label() or f"fig{num}"
-        path = os.path.join(outdir, name + ".png")
-        fig.savefig(path, dpi=150, bbox_inches="tight")
+        path = os.path.join(outdir, "htd_" + name + ".svg")
+        fig.savefig(path, bbox_inches="tight", metadata={"Date": None})
         print(f"  saved figure -> {path}")
 
 
@@ -373,16 +380,15 @@ if have_su2:
 # ----------------------------------------------------------------
 pl.figure("Tbulk")
 pl.minorticks_on()
-pl.plot(x_CFD, Tb_CFD, '-', color='black', label='ARES')
+pl.plot(x_CFD, Tb_CFD, '-', color='tab:orange', label='ARES')
 if have_su2:
     pl.plot(x_SU2, Tb_SU2, '--', color='tab:blue', label='SU2')
-pl.plot(xm, Tb_NASA, 'o', label='Experimental', markerfacecolor='white', markeredgecolor='red', markersize=8)
+pl.plot(xm, Tb_NASA, 'o', label='Experimental', markerfacecolor='white', markeredgecolor='tab:red', markersize=8)
 pl.grid(True, which='both', linestyle='-', alpha=0.3)
 pl.xlim(0, 0.45)
 pl.ylim(30, 60)
 pl.xlabel('Tube Length [m]')
 pl.ylabel('Bulk Temperature [K]')
-pl.title('Bulk Temperature along the Tube')
 pl.legend()
 
 # ----------------------------------------------------------------
@@ -392,16 +398,15 @@ pl.figure("Twall")
 ax = pl.gca()
 ax.set_box_aspect(1)
 pl.minorticks_on()
-pl.plot(x_CFD, Tw_CFD, '-', color='black', label='ARES')
+pl.plot(x_CFD, Tw_CFD, '-', color='tab:orange', label='ARES')
 if have_su2:
     pl.plot(x_SU2, Tw_SU2, '--', color='tab:blue', label='SU2')
-pl.plot(xm, Tw_NASA, 'o', label='Experimental', markerfacecolor='white', markeredgecolor='red', markersize=8)
+pl.plot(xm, Tw_NASA, 'o', label='Experimental', markerfacecolor='white', markeredgecolor='tab:red', markersize=8)
 pl.grid(True, which='both', linestyle='-', alpha=0.3)
 pl.xlim(0, 0.45)
 pl.ylim(50, 500)
 pl.xlabel('Tube Length [m]')
 pl.ylabel('Wall Temperature [K]')
-pl.title('Wall Temperature along the Tube')
 pl.legend()
 
 

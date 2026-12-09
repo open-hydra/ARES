@@ -63,7 +63,7 @@ Every `[ARES-*]` parameter is declared once via `reg%add(section, name, target, 
 
 - binds the value into its `obj_*` config singleton,
 - validates it at run time,
-- and is picked up by `DocGen` to (re)generate the [parameter registry](../user/registry.md).
+- and is picked up by `DocGen` to (re)generate the [parameter registry](../user-guide/reference/registry.md): build and run `DocGen` (it writes `input-parameters.md`), copy its tables over those of the registry page, and keep the notes written by hand between them.
 
 **Add new parameters through the registry — never read raw INI keys ad hoc.** This keeps the documentation and validation in sync with the code.
 
@@ -151,7 +151,7 @@ Before submitting a PR, please verify:
 
 - [ ] Code builds cleanly (`./install.sh build --compilers=gnu`) with no new warnings
 - [ ] Every new procedure has `implicit none` and explicit argument `intent`s
-- [ ] New input keys are added through the `Register_*` registry (not parsed ad hoc), so `DocGen` and the [parameter registry](../user/registry.md) stay in sync
+- [ ] New input keys are added through the `Register_*` registry (not parsed ad hoc), so `DocGen` and the [parameter registry](../user-guide/reference/registry.md) stay in sync
 - [ ] Layer boundaries are respected (see [above](#layer-boundaries))
 - [ ] At least one `test/` case still validates (`./ARES.sh solve` + its `validate_*.py`); new functionality ships with a case where practical
 - [ ] Documentation updated if user-facing behaviour changed

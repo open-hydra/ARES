@@ -7,22 +7,29 @@ abstract: >-
   real-fluid flows: thermodynamic and transport properties are interpolated
   from tabulated real-fluid data, and low-Mach preconditioning keeps the
   density-based scheme accurate from nearly incompressible to hypersonic
-  regimes. It includes RANS turbulence closures, implicit residual smoothing,
-  multigrid, and OpenMP/MPI parallelism.
+  regimes. It includes RANS turbulence closures (Spalart-Allmaras, SST,
+  Wilcox 2006 k-omega, SSG/LRR-omega), implicit residual smoothing, grid
+  sequencing and FAS multigrid cycles, and OpenMP/MPI parallelism.
 type: software
-version: 1.0.0
-date-released: 2026-11-17
+version: 1.2.0
+date-released: 2026-12-09
 authors:
   - family-names: Giacomi
     given-names: Andrea
-    affiliation: Sapienza University of Rome
-  - family-names: Passarani
-    given-names: Giacomo
     affiliation: Sapienza University of Rome
   - family-names: Grossi
     given-names: Marco
     affiliation: Sapienza University of Rome
     orcid: https://orcid.org/0000-0002-8487-1932
+  - family-names: Sereno
+    given-names: Alessio
+    affiliation: Sapienza University of Rome
+  - family-names: Barbato
+    given-names: Vincenzo
+    affiliation: Sapienza University of Rome
+  - family-names: Fiore
+    given-names: Matteo
+    affiliation: Sapienza University of Rome
 contact:
   - family-names: Giacomi
     given-names: Andrea
@@ -37,4 +44,6 @@ keywords:
   - real-fluid flows
   - low-Mach preconditioning
   - RANS turbulence modeling
+  - multigrid
+  - supercritical fluids
   - Fortran

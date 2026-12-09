@@ -232,7 +232,7 @@ through `Diffusive_Flux` with `stencil`, with the metric that `Rotational_Face_M
 the source turned, positions and values), and with `mean` the inverse-mean metric of the record (`bc%rM`); the routine
 chooses by `obj_space_scheme%stencil_metric`, so every caller passes `bc%rM`. Chimera faces (`102`) keep their own
 metric with every option. The positions of the ghost cells that enter the metric are listed in
-[Spatial Discretization](../theory/numerics.md#face-metric-stencil).
+[Spatial Discretization](../theory/numerics/spatial/gradients.md#metric-stencil).
 
 The source terms of the turbulence models and the eddy viscosity of the output take their cell metrics from
 `Source_Metrics` (`Lib_Stencil_Metrics.f90`): with `stencil` those of `Cell_Source_Metrics` (`blk%Ms` for the velocity,
@@ -272,7 +272,7 @@ The separate `Prt-correction` key (in `[ARES-Turbulence]`) requires an SA model 
 ### Wall distance
 
 `Wall_Distance_Blk` (`numerics/space/Lib_Metrics.f90`) gives every cell its distance to the wall surface
-that [Turbulence](../theory/turbulence.md#wall-distance) defines, with `Bilinear_Face_Distance` for the
+that [Turbulence](../theory/physics/turbulence/wall-quantities.md#wall-distance) defines, with `Bilinear_Face_Distance` for the
 certified minimum and `Wall_Images` for the periodic images; $\mathbf{x}(s,t)$, $\mathbf{a}$, $\mathbf{b}$ and the
 twist $\mathbf{T}$ of a wall face are those of that page. The distance to a wall face is its minimum over the face,
 in one of two ways:
@@ -307,7 +307,7 @@ in one of two ways:
   corner are plane or are treated the same way. The coordinates of the face
   relative to its first corner pass through `VOLATILE` variables, so that the
   compiler cannot rewrite them in terms of the coordinates themselves (as
-  for the [cell volume](../theory/numerics.md#cell-volume)).
+  for the [cell volume](../theory/numerics/spatial/geometry.md#cell-volume)).
 - A k-d tree over the face centres (`Lib_KDTree`), with the radius of each face, finds the
   nearest face: the distance is computed only for the faces whose centre lies
   within the best distance found so far plus their radius. When some face takes

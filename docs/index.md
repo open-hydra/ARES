@@ -59,12 +59,12 @@ read from pressure–enthalpy tables. Read the [Overview](overview.md) for the m
 
 <div class="ares-tools" markdown>
 
-[:material-weather-windy: <b>Euler and Navier–Stokes</b> <i>Steady or time-accurate flows, inviscid or viscous, on multi-block structured grids.</i>](theory/governing-equations.md){ .ares-tool }
-[:material-chart-bell-curve: <b>Shock-capturing numerics</b> <i>MUSCL reconstruction and six Riemann solvers, preconditioned and rotated HLLC included.</i>](theory/riemann-solvers.md){ .ares-tool }
-[:material-water-thermometer-outline: <b>Real-fluid thermodynamics</b> <i>Tabulated equation of state and transport properties on a (p, h) grid, through FLINT.</i>](theory/thermo.md){ .ares-tool }
-[:material-waves: <b>Turbulence</b> <i>RANS closures: Spalart–Allmaras and its variants, Menter SST, Wilcox k-ω 2006 and SSG/LRR.</i>](theory/turbulence.md){ .ares-tool }
-[:material-speedometer-slow: <b>Low-Mach preconditioning</b> <i>Weiss–Smith preconditioning keeps the density-based scheme accurate as the Mach number goes to zero.</i>](theory/preconditioning.md){ .ares-tool }
-[:material-chip: <b>Parallel runs and multigrid</b> <i>OpenMP and MPI, alone or together, with geometric multigrid towards steady state.</i>](user/convergence.md){ .ares-tool }
+[:material-weather-windy: <b>Euler and Navier–Stokes</b> <i>Steady or time-accurate flows, inviscid or viscous, on multi-block structured grids.</i>](theory/physics/governing-equations/index.md){ .ares-tool }
+[:material-chart-bell-curve: <b>Shock-capturing numerics</b> <i>MUSCL reconstruction and six Riemann solvers, preconditioned and rotated HLLC included.</i>](theory/numerics/riemann/index.md){ .ares-tool }
+[:material-water-thermometer-outline: <b>Real-fluid thermodynamics</b> <i>Tabulated equation of state and transport properties on a (p, h) grid, through FLINT.</i>](theory/physics/thermo/index.md){ .ares-tool }
+[:material-waves: <b>Turbulence</b> <i>RANS closures: Spalart–Allmaras and its variants, Menter SST, Wilcox k-ω 2006 and SSG/LRR.</i>](theory/physics/turbulence/index.md){ .ares-tool }
+[:material-speedometer-slow: <b>Low-Mach preconditioning</b> <i>Weiss–Smith preconditioning keeps the density-based scheme accurate as the Mach number goes to zero.</i>](theory/numerics/time/preconditioning.md){ .ares-tool }
+[:material-chip: <b>Parallel runs and multigrid</b> <i>OpenMP and MPI, alone or together, with geometric multigrid towards steady state.</i>](user-guide/advanced/index.md){ .ares-tool }
 
 </div>
 
@@ -134,8 +134,8 @@ simulation. ARES is its real-fluid flow solver.</p>
 
 [Quick Start](getting-started/quick-start.md)
 [Overview](overview.md)
-[User Guide](user/index.md)
-[Input Parameters](user/registry.md)
+[User Guide](user-guide/index.md)
+[Input Parameters](user-guide/reference/registry.md)
 [Theory](theory/index.md)
 [Verification](vv/index.md)
 [Developer Guide](development/index.md)

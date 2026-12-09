@@ -12,7 +12,7 @@ Results: `docs/vv/prt-correction.md`.
 | `input.ini` | ARES, GPB, ICB and BCB setup |
 | `ARES.sh` | link to `../compressible-nozzle/ARES.sh` (`solve`, `kill`; the options before the task) |
 | `MESH/mesh.tec` | the mesh: one block, 120 cells along (0.24 m), 28 across (radius 1 mm), an axisymmetric wedge of 1 degree |
-| `validate_Prt_correction.py` | section-averaged profiles from `OUTPUT/field.tec`, `OUTPUT/wall.tec` and `INPUT/` (with `test/common/ares_sections.py`), f_D/f_D,theo and Nu/Nu_theo along the pipe; writes `reference/cf.png`, `Nu.png` (not versioned) |
+| `validate_Prt_correction.py` | section-averaged profiles from `OUTPUT/field.tec`, `OUTPUT/wall.tec` and `INPUT/` (with `test/common/ares_sections.py`), f_D/f_D,theo and Nu/Nu_theo along the pipe; writes `reference/prt_cf.svg`, `prt_Nu.svg` (not versioned; the figures of `docs/vv/prt-correction.md`) |
 
 ## Setup notes
 
