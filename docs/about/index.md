@@ -4,11 +4,11 @@ ARES (**A** **R**eal-fluid **E**quations **S**olver) is an open-source compressi
 
 <div class="grid cards" markdown>
 
--   :material-account-group:{ .lg .middle } __Acknowledgements__
+-   :material-library:{ .lg .middle } __Acknowledgements__
 
     ---
 
-    The people behind ARES and the libraries it builds on.
+    The libraries and tools ARES builds on, and how to cite it.
 
     [:octicons-arrow-right-24: Acknowledgements](acknowledgements.md)
 

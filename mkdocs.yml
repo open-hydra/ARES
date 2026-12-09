@@ -106,33 +106,108 @@ nav:
     - Quick Start: getting-started/quick-start.md
 
   - User Guide:
-    - user/index.md
-    - Running ARES: user/using.md
-    - Input File: user/input.md
-    - Input Parameters: user/registry.md
-    - Convergence & Tuning: user/convergence.md
-    - Gas Properties: user/gas-properties.md
-    - Initial Conditions: user/initial-conditions.md
-    - Boundary Conditions: user/boundary-conditions.md
+    - user-guide/index.md
+    - Prepare a Case:
+      - Case Directory: user-guide/case-directory.md
+      - Real-Fluid Tables: user-guide/phase.md
+      - Initial Conditions: user-guide/initial-conditions.md
+      - Boundary Conditions:
+        - Overview: user-guide/boundary-conditions.md
+        - Geometric Boundaries: user-guide/boundaries/geometric.md
+        - Viscous Walls: user-guide/boundaries/viscous-walls.md
+        - Inlets & Outlets: user-guide/boundaries/inlets-outlets.md
+        - Manifold: user-guide/boundaries/manifold.md
+    - Configure:
+      - user-guide/configure/index.md
+      - Input File Basics: user-guide/input-file.md
+      - Run Control: user-guide/configure/run-control.md
+      - Equations: user-guide/configure/equations.md
+      - Turbulence: user-guide/configure/turbulence.md
+      - Numerics: user-guide/configure/numerics.md
+      - Output & Probes: user-guide/configure/output.md
+      - Validation & Runtime Changes: user-guide/configure/input-validation.md
+    - Run:
+      - Run a Case: user-guide/run-a-case.md
+      - Parallel Execution: user-guide/parallel.md
+      - Diagnostics & Troubleshooting: user-guide/diagnostics.md
+    - Restart:
+      - user-guide/restart.md
+      - Details & Limits: user-guide/restart-details.md
+    - Advanced Setup:
+      - user-guide/advanced/index.md
+      - Time Step: user-guide/advanced/time-step.md
+      - Residual Smoothing: user-guide/advanced/residual-smoothing.md
+      - Low-Mach Preconditioning: user-guide/advanced/preconditioning.md
+      - Multigrid & FAS: user-guide/advanced/multigrid.md
+    - Reference:
+      - Parameter Registry: user-guide/reference/registry.md
+      - Initial-Condition Format: user-guide/reference/initial-conditions.md
+      - Boundary-Condition Records: user-guide/reference/boundary-conditions.md
+      - Fluid Table Files: user-guide/reference/phase-format.md
 
   - Theoretical Guide:
     - theory/index.md
-    - Governing Equations: theory/governing-equations.md
-    - Spatial Discretization: theory/numerics.md
-    - Riemann Solvers: theory/riemann-solvers.md
-    - Time Integration: theory/time-integration.md
-    - Low-Mach Preconditioning: theory/preconditioning.md
-    - Turbulence Modelling: theory/turbulence.md
-    - Real-Fluid Thermodynamics: theory/thermo.md
+    - Physics:
+      - theory/physics/index.md
+      - Governing Equations:
+        - The Full System: theory/physics/governing-equations/index.md
+        - State Variables: theory/physics/governing-equations/state-variables.md
+        - Fluxes and Source Terms: theory/physics/governing-equations/fluxes.md
+      - Thermodynamics & Transport:
+        - Thermodynamic Properties: theory/physics/thermo/index.md
+        - Viscosity and Conductivity: theory/physics/thermo/transport.md
+      - Turbulence:
+        - theory/physics/turbulence/index.md
+        - Spalart–Allmaras: theory/physics/turbulence/spalart-allmaras.md
+        - SA Variants: theory/physics/turbulence/sa-variants.md
+        - Menter SST: theory/physics/turbulence/sst.md
+        - Wilcox 2006: theory/physics/turbulence/wilcox-2006.md
+        - SSG/LRR-ω (RSM): theory/physics/turbulence/ssg-lrr.md
+        - Energy Coupling: theory/physics/turbulence/energy-coupling.md
+        - Walls, Gradients, Distance: theory/physics/turbulence/wall-quantities.md
+        - Source-Term Advance: theory/physics/turbulence/source-term-advance.md
+    - Numerics:
+      - theory/numerics/index.md
+      - Spatial Discretization:
+        - theory/numerics/spatial/index.md
+        - Mesh Geometry: theory/numerics/spatial/geometry.md
+        - MUSCL Reconstruction: theory/numerics/spatial/muscl.md
+        - Flux Limiters: theory/numerics/spatial/limiters.md
+        - Face Gradients: theory/numerics/spatial/gradients.md
+        - Wedge and Sector: theory/numerics/spatial/wedge.md
+      - Riemann Solvers:
+        - theory/numerics/riemann/index.md
+        - Lax–Friedrichs: theory/numerics/riemann/lax-friedrichs.md
+        - HLL Family: theory/numerics/riemann/hll.md
+        - Rotated HLLC: theory/numerics/riemann/rotated-hllc.md
+      - Boundaries:
+        - theory/numerics/boundaries/index.md
+        - Ghost Cells: theory/numerics/boundaries/ghost-cells.md
+        - Faces Between Blocks: theory/numerics/boundaries/block-faces.md
+      - Time Integration:
+        - theory/numerics/time/index.md
+        - Explicit Runge–Kutta: theory/numerics/time/runge-kutta.md
+        - Time-Step Limits:
+          - theory/numerics/time/time-step.md
+          - Derivation of the Limits: theory/numerics/time/time-step-derivation.md
+        - Low-Mach Preconditioning: theory/numerics/time/preconditioning.md
+        - Residual Smoothing: theory/numerics/time/residual-smoothing.md
+        - Multigrid:
+          - theory/numerics/time/multigrid/index.md
+          - Transfer Operators: theory/numerics/time/multigrid/transfer.md
+          - FAS Cycle: theory/numerics/time/multigrid/fas-cycle.md
 
   - Verification & Validation:
     - vv/index.md
-    - Turbulent Flat Plate: vv/2D-flat-plate-turbulent.md
-    - Supercritical Heat Transfer (HTD): vv/htd.md
-    - Turbulent Prandtl Correction: vv/prt-correction.md
-    - Non-Ideal Supersonic Nozzle (MDM): vv/nicfd-nozzle.md
-    - Real-Fluid Shock Tube (CO2): vv/real-fluid-shock-tube.md
-    - Low-Mach Cylinder (CO2): vv/low-mach-cylinder.md
+    - Real-Fluid Thermodynamics:
+      - Real-Fluid Shock Tube: vv/real-fluid-shock-tube.md
+      - Non-Ideal Supersonic Nozzle: vv/nicfd-nozzle.md
+    - Low Mach Number:
+      - Low-Mach Cylinder: vv/low-mach-cylinder.md
+    - Wall-Bounded and Turbulent Flows:
+      - Turbulent Flat Plate (NASA TMR): vv/2D-flat-plate-turbulent.md
+      - Supercritical Heat Transfer: vv/htd.md
+      - Turbulent Prandtl Correction: vv/prt-correction.md
 
   - Developer Guide:
     - development/index.md

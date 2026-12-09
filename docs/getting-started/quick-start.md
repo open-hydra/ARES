@@ -52,7 +52,7 @@ flat-plate-turbulent-tmr/
 ```
 
 !!! info "Where do the INPUT files come from?"
-    Most cases take the table, `ic.tec` and `bc.txt` from **ATLAS** (see the [User Guide](../user/using.md)). The
+    Most cases take the table, `ic.tec` and `bc.txt` from **ATLAS** (see the [User Guide](../user-guide/run-a-case.md)). The
     flat plate needs no ATLAS run: its perfect-gas table, written by ATLAS GPB, is committed in `tables/` (with
     `make_tables.sh`, which rebuilds it), and `make_case.py` writes the
     uniform initial field and the boundary records of each run (inlet `404`, outlet and top `406`, symmetry `300`
@@ -102,8 +102,8 @@ sol-variables = transport          # Also write mu, k, mu_t
 The inlet carries the TMR free-stream turbulence as specific values, $k = 9\times10^{-9}a_\infty^2$ and
 $\omega = 10^{-6}\rho_\infty a_\infty^2/\mu_\infty$, which ARES weights with the inlet density; the initial field holds
 the density-weighted `rhoK` = $\rho k$ and `rhoOmega` = $\rho\omega$ that the solver transports. See
-[Initial Conditions](../user/initial-conditions.md#turbulence) and
-[Boundary Conditions](../user/boundary-conditions.md#inlets).
+[Initial Conditions](../user-guide/initial-conditions.md#turbulence) and
+[Boundary Conditions](../user-guide/boundaries/inlets-outlets.md).
 
 ---
 
@@ -209,8 +209,8 @@ and the criteria of the stored full form and writes its figures into `RUN/figure
 - **Try the other models:** `./ARES.sh -p 4 solve SA 137x97`, `Wilcox2006`, `SSGLRR`.
 - **Explore real-fluid physics:** the [HTD case](../vv/htd.md) runs supercritical para-hydrogen with low-Mach
   preconditioning.
-- **Study the theory:** see [Real-Fluid Thermodynamics](../theory/thermo.md),
-  [Low-Mach Preconditioning](../theory/preconditioning.md), and [Turbulence Modelling](../theory/turbulence.md).
+- **Study the theory:** see [Real-Fluid Thermodynamics](../theory/physics/thermo/index.md),
+  [Low-Mach Preconditioning](../theory/numerics/time/preconditioning.md), and [Turbulence Modelling](../theory/physics/turbulence/index.md).
 
 ---
 
