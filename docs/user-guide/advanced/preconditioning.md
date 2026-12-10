@@ -29,6 +29,8 @@ All three are read at set-up only.
 
 ## When not to use it
 
+**Steady runs only.** The preconditioner multiplies the pseudo-time term, so in a time-accurate run it changes the acoustic waves of the transient. ARES refuses `prec` at set-up with `time-accurate = true`, and in a time-accurate hydra coupling.
+
 On a wall-resolved RANS boundary layer at moderate Mach number (the turbulent flat plate at Mach 0.2), the preconditioned update can settle into a limit cycle near the wall, while `prim` with `HLLC` converges. Use `prec` where the Mach number is really low.
 
 The theory is in [Low-Mach Preconditioning](../../theory/numerics/time/preconditioning.md).

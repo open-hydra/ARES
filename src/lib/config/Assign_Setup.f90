@@ -152,6 +152,12 @@ contains
       obj_irs%error_message = '[ERROR] Implicit residual smoothing (irs, irs-beta > 0) is supported only for '// &
                               'steady/pseudo-time runs.'
     end if
+    ! The low-Mach preconditioning multiplies the pseudo-time term (Theory Guide, Preconditioning): in a time-accurate
+    ! run, also of a time-accurate coupling, the preconditioned update changes the acoustic waves of the transient
+    if (obj_prec%enabled .and. (obj_time_scheme%time_accurate .or. obj_sim_param%HYDRA_time_accurate)) then
+      obj_prec%error_message = '[ERROR] Preconditioning (integration-variables = prec, riemann-solver = HLLC Prec) '// &
+                               'is supported only for steady/pseudo-time runs.'
+    end if
     ! Multigrid FAS cycle: its arrays are allocated at setup only (Setup_Multigrid), on the coarser levels
     if (trim(obj_multigrid%cycle) /= 'none' .and. obj_multigrid%MGL > 1) then
       obj_multigrid%cycle_at_setup = .true.

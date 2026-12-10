@@ -145,7 +145,13 @@ Each `Explicit_Step` performs one time step:
     - Apply boundary fluxes: first one flux per face between blocks (`Connection_Fluxes`), then every boundary record.
     - Add RANS source terms (if turbulent), with the ghost cells of the fluxes.
     - Update state via `Newstate` (primitive residual through $\partial\mathbf P/\partial\mathbf U$, optional IRS smoothing, RK combination, state checks).
-3. **Compute residual** (pressure residual) and write diagnostics.
+3. **Compute residual** (pressure residual) and write diagnostics (`End_Of_Step`).
+
+A coupler can take the same step stage by stage: `Shared_Step_Begin` (the iteration counted, the coupler's
+`dtglobal` in every cell, the state saved), `Shared_Step_Stage` for each `i_rk` (the residual at the stage time and
+the update), `Shared_Step_End` (`End_Of_Step`). Between two stages the coupler sets the coupled boundaries from the
+stage's state of both solvers: hydra-AF does it for a time-accurate run whose ARES and FUSS use the same RK2 or RK3,
+as hydra-MF with MOSE.
 
 The RK stages run inside one OpenMP parallel region. The MPI calls made inside it (the halo
 exchange in `Fill_Ghost_Cell`, the flux of the faces between blocks whose two cells are on different

@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `Shared_Step_Begin`, `Shared_Step_Stage`, `Shared_Step_End` (`Mod_Explicit.f90`): a time-accurate step a coupler
+  drives stage by stage, as MOSE's and FUSS's, so that hydra-AF couples ARES and FUSS at the order of their common RK2
+  or RK3. The end of `Explicit_Step` (residual monitor, run controls) is the new `End_Of_Step`, unchanged.
+
+### Changed
+
+- The low-Mach preconditioning (`integration-variables = prec`) is refused in time-accurate runs, also of a hydra
+  coupling, as IRS and the FAS cycle: it changes the acoustic waves of the transient.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added
