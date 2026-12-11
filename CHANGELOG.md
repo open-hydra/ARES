@@ -6,11 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+
 ### Added
 
 - `Shared_Step_Begin`, `Shared_Step_Stage`, `Shared_Step_End` (`Mod_Explicit.f90`): a time-accurate step a coupler
   drives stage by stage, as MOSE's and FUSS's, so that hydra-AF couples ARES and FUSS at the order of their common RK2
   or RK3. The end of `Explicit_Step` (residual monitor, run controls) is the new `End_Of_Step`, unchanged.
+- The parts of the FAS cycle are public (`FAS_Cycle_Begin`, `FAS_Smooth`, `FAS_Restrict`, `FAS_Forcing`,
+  `FAS_Correct`, `FAS_Cycle_End` in `Mod_FAS.f90`; `FAS_Level` is made of them, its results unchanged), so that
+  hydra-AF drives ARES's levels with FUSS's in one cycle (`[HYDRA-Multigrid] cycle`, flag `HYDRA_FAS`). Under it ARES
+  allocates the arrays of the cycle and reads `damp-restriction`, `damp-prolongation`, `cycle-turbulence` and
+  `cycle-turbulence-start` from `[ARES-Multigrid]`. See [Multigrid](docs/user-guide/advanced/multigrid.md#under-the-hydra-coupling).
 
 ### Changed
 
@@ -119,7 +126,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 First tagged version.
 
-[Unreleased]: https://github.com/open-hydra/ARES/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/open-hydra/ARES/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/open-hydra/ARES/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/open-hydra/ARES/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/open-hydra/ARES/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/open-hydra/ARES/compare/v0.1.0-alpha...v1.0.0
