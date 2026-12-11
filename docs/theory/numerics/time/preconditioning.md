@@ -18,7 +18,7 @@ $$
 ARES uses a Weiss–Smith / Choi–Merkle preconditioner [1, 2] in the pressure-based primitive variables $(p, \mathbf u, h)$, the natural set of this solver.
 
 !!! note "Steady and time-accurate runs"
-    In a steady run $\boldsymbol\Gamma$ multiplies a pseudo-time term that vanishes at convergence, so the steady solution does not change. In a time-accurate run the preconditioned update changes the acoustic waves of the transient.
+    In a steady run $\boldsymbol\Gamma$ multiplies a pseudo-time term that vanishes at convergence, so the steady solution does not change. In a time-accurate run the preconditioned update changes the acoustic waves of the transient, so ARES refuses it there.
 
 ## The reference velocity
 

@@ -32,6 +32,7 @@ module ARES_Config_Types_m
     logical         :: HYDRA_time_accurate = .false.
     logical         :: HYDRA_postprocess   = .false.
     logical         :: HYDRA_MG = .false.
+    logical         :: HYDRA_FAS = .false.  ! hydra's coupled FAS cycle ([HYDRA-Multigrid] cycle)
   end type simulation_parameters_t
   !! ------------------------------------------------------
   !! ------------------------------------------------------
