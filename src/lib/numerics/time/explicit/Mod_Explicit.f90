@@ -184,11 +184,9 @@ contains
 
 
   ! ---------------------------------------------------------------------------------------------------------------------
-  !  A step of physical time that a coupler drives stage by stage, interleaving the stages of another solver: the stages
-  !  of Explicit_Step, one call each, so that before each stage the coupler can set the coupled boundaries from the
-  !  stage's state of both solvers (a partitioned Runge-Kutta scheme, as MOSE's and FUSS's Shared_Step_*). The coupler
-  !  has set dtglobal (Set_Global_dt spreads it to the cells); one grid level. Begin, then Stage for i_rk = 1 .. n_RK,
-  !  then End.
+  !  A step of physical time a coupler drives stage by stage (partitioned Runge-Kutta, as MOSE's and FUSS's
+  !  Shared_Step_*): before each stage it sets the coupled boundaries from both solvers' stage state. The coupler sets
+  !  dtglobal; one grid level. Begin, then Stage for i_rk = 1 .. n_RK, then End.
   ! ---------------------------------------------------------------------------------------------------------------------
 
   !> The start of the step: the iteration counted, the coupler's dtglobal in every cell, the state saved for the stages

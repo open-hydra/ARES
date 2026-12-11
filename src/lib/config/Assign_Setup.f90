@@ -152,8 +152,7 @@ contains
       obj_irs%error_message = '[ERROR] Implicit residual smoothing (irs, irs-beta > 0) is supported only for '// &
                               'steady/pseudo-time runs.'
     end if
-    ! The low-Mach preconditioning multiplies the pseudo-time term (Theory Guide, Preconditioning): in a time-accurate
-    ! run, also of a time-accurate coupling, the preconditioned update changes the acoustic waves of the transient
+    ! The low-Mach preconditioning changes the acoustic waves of a time-accurate transient (Theory Guide)
     if (obj_prec%enabled .and. (obj_time_scheme%time_accurate .or. obj_sim_param%HYDRA_time_accurate)) then
       obj_prec%error_message = '[ERROR] Preconditioning (integration-variables = prec, riemann-solver = HLLC Prec) '// &
                                'is supported only for steady/pseudo-time runs.'
