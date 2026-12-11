@@ -55,6 +55,19 @@ With `cycle = v` or `w`, the levels below the one being computed run a Full Appr
 
 The keys and defaults are those of MOSE. Every key is re-read during the run, but `v` or `w` cannot switch on a run started with `none`: the arrays are allocated at set-up.
 
+## Under the hydra coupling
+
+With `[HYDRA-Multigrid] levels` above 1, ARES takes `level<n>-iter` and `prolongated-diter` from `[HYDRA-Multigrid]`,
+and its own `cycle`, `pre-iter`, `post-iter`, `coarse-iter` and `cycle-start` are not read. The cycle is then
+hydra-AF's (`[HYDRA-Multigrid] cycle = v` or `w`, with those keys): ARES's coarse levels are smoothed together with
+FUSS's, the coupled walls set on every level from both solvers' state, through ARES's own transfers, forcing terms and
+coarse-level settings. Four keys stay ARES's, in `[ARES-Multigrid]`: `damp-restriction`, `damp-prolongation`,
+`cycle-turbulence` and `cycle-turbulence-start` (counted from hydra's `cycle-start`). See
+[hydra's input guide](https://open-hydra.github.io/hydra/user/input/#hydra-multigrid).
+
+With `[HYDRA-Multigrid] levels = 1` (or no section), ARES reads its own `[ARES-Multigrid]`, and its own cycle sees the
+coupled walls on the finest level only: on the coarse levels they are adiabatic.
+
 ## Choosing the settings
 
 The guidelines of MOSE hold for ARES:
