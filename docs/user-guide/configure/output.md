@@ -31,6 +31,7 @@ ASCII is portable and slow, binary the opposite. A binary Tecplot format in a bu
 | `sol-diter` | never | Solution every N iterations |
 | `sol-dtime` | never | Solution every Δt of physical time |
 | `sol-overwrite` | `true` | `false` writes numbered snapshots instead of overwriting `field.*` |
+| `atomic-output` | `true` | How an output replaces the previous one: `true`, `nosync` or `false` ([files written whole](#files-written-whole)) |
 | `res-diter` | 1 | Residual history every N iterations |
 | `shell-diter` | 1 | Console line every N iterations |
 | `timer-diter` | 0 (off) | Wall-clock timing report every N iterations |
@@ -38,6 +39,16 @@ ASCII is portable and slow, binary the opposite. A binary Tecplot format in a bu
 By default a run writes the solution only at the end. To see *where* a run went wrong, set `sol-overwrite = false` and an interval: without it the only surviving field is the corrupted one.
 
 A write that fails (disk full, quota, permission) prints a warning and the run goes on.
+
+## Files written whole
+
+With `atomic-output = true`, the default, every field, wall and diagnostic output is written under a temporary name, `field.part.tec` for `field.tec`, forced to the disk and renamed over the previous file. A reader, a copy taken during the write, a run stopped during it (a time limit, `kill -9`), a full disk or a crash of the machine leave the previous complete file or the new complete one, never a file written in part. `nosync` writes and renames the file without forcing it to the disk first: a crash of the machine before the system has written the data may leave the new name on an empty or short file; it saves the sync, a wait for the disk at each output file, which is large on rotational disks and can be long on a network file system. `false` writes the files in place, as earlier versions of ARES did: no room for a second copy is needed, and a write that is interrupted leaves a broken file. A reading of `input.ini` during the run takes a new value.
+
+A vtk output takes in turn two sets of block files, `vtk/fieldBlock1.vts`, ... and `vtk/fieldBlock1.b.vts`, ...: each output writes the set that `field.vtm` does not list, puts the new `field.vtm` in the place of the old one, and deletes the block files that only the old one listed. A viewer that holds the old `.vtm` open loses its block files: reload it. With `false` the set that `field.vtm` lists is written over.
+
+An output that cannot be written leaves the previous file and prints `[WARNING] <file> was not written (status <n>): disk full, quota or permission?`, `<file>` the file the output writes (`OUTPUT/field.tec`, `OUTPUT/wall.vtm`, ...). A run stopped during a write leaves its temporary file, which no reader takes for an output: ARES deletes the temporary files of its outputs (the names `field*`, `wall*` and `diagnostic*` of `OUTPUT/`, after the phase prefix, with `.part` before their extension) at the start and at the normal end of every run.
+
+A program that runs ARES, such as hydra, gives the value that a run takes when `[ARES-IO]` does not hold `atomic-output` (`ARES_atomic_default`, `true` when ARES runs alone).
 
 ## Variables
 
