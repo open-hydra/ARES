@@ -78,6 +78,8 @@ contains
     ! Local
     character(len=llen) :: path
     character(len=llen) :: localpath_vtk
+    character(len=llen) :: written   ! The file the output writes, named by its warning
+    character(len=llen) :: name
     character(len=llen) :: vtknames
     integer             :: E_IO, b, i, j, k, ndiag
     character(len=clen) :: format(2)
@@ -123,6 +125,10 @@ contains
       ! The residuals and dt
       ndiag = nres + 1
 
+      ! The file of the output, for its write and its warning: OUTPUT/, file without its leading '/' and .vtm,
+      ! .tec or .szplt (OUTPUT/field.tec)
+      name = file
+      if ( name(1:1) == '/' ) name = name(2:)
       ! Write the IOfield accordingly to the solution format
       E_IO = 0
       select case(trim(format(1)))
@@ -145,19 +151,24 @@ contains
         localpath_vtk = trim(path)//'/vtk'
         call execute_command_line('mkdir -p '//trim(localpath_vtk))
         ! The time is the solution time of the Tecplot output: minus the global iteration count in a steady run
+        written = trim(path)//trim(name)//'.vtm'
         E_IO = vtk_write_structured_multiblock(orion=IOfield,vtspath=trim(localpath_vtk)//trim(file), &
                                                              vtmpath=trim(path)//trim(file),varnames=vtknames, &
-                                                             time=IOfield%solutiontime)
+                                                             time=IOfield%solutiontime,mode=trim(obj_io%atomic_output))
         do b = 1, size(IOfield%block)
           deallocate(IOfield%block(b)%vars)
           allocate(IOfield%block(b)%vars(1:obj_io%Onvar,1:IOfield%block(b)%Ni,1:IOfield%block(b)%Nj,1:IOfield%block(b)%Nk))
         enddo
       case('tecplot')
         IOfield%tec%format = trim(format(2))
-        E_IO = tec_write_structured_multiblock(Nvars=ndiag,orion=IOfield,varnames=Dvarnames,filename=trim(path)//trim(file)//trim(IOfield%tec%extension))
+        written = trim(path)//trim(name)//trim(IOfield%tec%extension)
+        E_IO = tec_write_structured_multiblock(Nvars=ndiag,orion=IOfield,varnames=Dvarnames, &
+                                               filename=trim(written), &
+                                               mode=trim(obj_io%atomic_output))
       end select
-      ! A failed write (disk full, quota, permission) leaves a cut file: say so, and go on (the next output may succeed)
-      if ( E_IO /= 0 ) write(*,'(A,I0,A)') ' [WARNING] '//trim(path)//trim(file)//' was not written (status ', E_IO, &
+      ! A write that fails (disk full, quota, permission) leaves the previous file, or with atomic-output = false a cut
+      ! one: say so, and go on (the next output may succeed)
+      if ( E_IO /= 0 ) write(*,'(A,I0,A)') ' [WARNING] '//trim(written)//' was not written (status ', E_IO, &
                                            '): disk full, quota or permission?'
     end if
 
