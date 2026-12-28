@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-28
+
 ### Added
 
 - `atomic-output` in `[ARES-IO]` (`true`, `nosync`, `false`; default `true`): the field, wall and diagnostic outputs
@@ -142,7 +144,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 First tagged version.
 
-[Unreleased]: https://github.com/open-hydra/ARES/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/open-hydra/ARES/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/open-hydra/ARES/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/open-hydra/ARES/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/open-hydra/ARES/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/open-hydra/ARES/compare/v1.0.0...v1.1.0
