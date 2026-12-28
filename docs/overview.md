@@ -116,7 +116,7 @@ See [Low-Mach Preconditioning](theory/numerics/time/preconditioning.md).
 | Library | Role | Source |
 |---------|------|--------|
 | [FLINT](https://github.com/MarcoGrossi92/FLINT) | Real-fluid thermodynamic & transport tables | Release 2.1 or a later 2.x, fetched by the configure |
-| [ORION](https://github.com/MarcoGrossi92/ORION) | Multi-format I/O — Tecplot, VTK, Plot3D | Release 2.1 or a later 2.x, fetched by the configure |
+| [ORION](https://github.com/MarcoGrossi92/ORION) | Multi-format I/O — Tecplot, VTK, Plot3D | Release 2.3 or a later 2.x, fetched by the configure |
 | [OSLO](https://github.com/MarcoGrossi92/OSLO) | ODE solvers, required by FLINT | Release 1.1 or a later 1.x, fetched by the configure |
 | [FiNeR](https://github.com/szaghi/FiNeR) | INI configuration file parser | Submodule `lib/FiNeR`, v2.3.0 |
 

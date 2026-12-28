@@ -12,7 +12,7 @@ project (${solver} LANGUAGES Fortran CXX C)
 # Standalone, each release is checked out in lib/<NAME>, out of the build folder, and kept in deps.lock (both git
 # ignored); -DSEMVER_UPDATE=ALL selects the newest ones again. FLINT requires ORION and OSLO too: the ranges here
 # must overlap those of FLINT.
-set(ARES_ORION_VERSION 2.1)
+set(ARES_ORION_VERSION 2.3)
 set(ARES_OSLO_VERSION 1.1)
 set(ARES_FLINT_VERSION 2.1)
 set(ARES_ORION_URL https://github.com/MarcoGrossi92/ORION.git)

@@ -22,7 +22,7 @@ contains
     use ARES_Global_m
     use ARES_Parameters_m
     use ARES_IO_Wall,        only: IOwall, Write_Wall_Solution
-    use ARES_IO_Solution,    only: Write_Solution
+    use ARES_IO_Solution,    only: Write_Solution, Clean_Output_Parts
     use ARES_Mod_Diagnostic, only: Write_Diagnostic
     use ARES_IO_Probes,      only: Write_Probes_Data, Close_Probes
     use ARES_Mod_Multigrid,  only: Prolongation
@@ -194,6 +194,10 @@ contains
       call Write_Solution ( simulation%domain(1), simulation%IOfield(1), solfile )
       if (obj_io % write_wall) call Write_Wall_Solution( simulation%domain(1), wallfile )
       if (.not. obj_time_scheme%time_accurate) call Write_Diagnostic ( simulation%domain(1), simulation%IOfield(1), dgsfile )
+
+      ! The run is at its end: the temporary files of its outputs that a write left behind (rank 0, after the barrier of
+      ! the last write)
+      call Clean_Output_Parts()
 
       ! The history files hold their last rows: close them before the ranks finalize MPI (a unit left
       ! open is closed by the Fortran run-time library only when the process ends, after MPI_FINALIZE)

@@ -72,6 +72,7 @@ module ARES_Config_Types_m
     character(len=llen)  :: ini_error    ! input.ini read again with an error: warn (the reading not taken) or stop
     integer              :: timer_diter  ! Wall-clock timing report (0 = off)
     character(len=llen)  :: decomposition_map   ! Block-to-rank map in INPUT/ (none: ARES assigns the blocks)
+    character(len=llen)  :: atomic_output  ! How the output files are written: true, nosync or false (Lib_AtomicFile of ORION)
     ! Useful variables
     character(len=llen)  :: nameinit  ! Initial file name
     logical              :: write_thermo, write_transport
@@ -363,6 +364,8 @@ module ARES_Config_Types_m
   ! TARGET: the registry of input.ini keeps pointers to their components (ARES_Input_Registry, reg%add)
   type(simulation_parameters_t), public, target :: obj_sim_param
   type(io_t), public, target :: obj_io
+  ! The value of atomic-output when input.ini does not give it: a program that runs ARES (hydra) sets it before the set-up
+  character(len=8), public :: ARES_atomic_default = 'true'
   type(io_probes_t), allocatable, public, target :: obj_io_probes(:)
   type(io_bc_t), public, target :: obj_io_bc
   type(time_scheme_t), public, target :: obj_time_scheme

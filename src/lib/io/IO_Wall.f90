@@ -123,6 +123,7 @@ contains
     ! Local
     character(len=llen) :: path
     character(len=llen) :: localpath_vtk
+    character(len=llen) :: written   ! The file the output writes, named by its warning
     character(len=llen) :: name
     character(len=len(obj_io%Owallnames)) :: vtknames
     integer             :: E_IO, i, lv
@@ -139,6 +140,10 @@ contains
 
       call parse(obj_io%sol_format,' ', format)
 
+      ! The file of the output, for its write and its warning: OUTPUT/, file without its leading '/' and .vtm,
+      ! .tec or .szplt (OUTPUT/field.tec)
+      name = file
+      if ( name(1:1) == '/' ) name = name(2:)
       ! Write the IOwall accordingly to the solution format
       E_IO = 0
       select case(trim(format(1)))
@@ -150,20 +155,23 @@ contains
           if ( vtknames(i:i) == '"' ) vtknames(i:i) = ' '
         enddo
         ! As for the field (IO_Solution): the .vtm lists its blocks relative to its folder
-        name = file
-        if ( name(1:1) == '/' ) name = name(2:)
         localpath_vtk = trim(path)//'vtk/'
         call execute_command_line('mkdir -p '//trim(localpath_vtk))
         ! The time is the solution time of the Tecplot output: minus the global iteration count in a steady run
+        written = trim(path)//trim(name)//'.vtm'
         E_IO = vtk_write_structured_multiblock(orion=IOwall(lv),vtspath=trim(localpath_vtk)//trim(name), &
-                                               vtmpath=trim(path)//trim(name),varnames=vtknames,time=IOwall(lv)%solutiontime)
+                                               vtmpath=trim(path)//trim(name),varnames=vtknames,time=IOwall(lv)%solutiontime, &
+                                               mode=trim(obj_io%atomic_output))
       case('tecplot')
         IOwall(lv)%tec%format = trim(format(2))
+        written = trim(path)//trim(name)//trim(IOwall(lv)%tec%extension)
         E_IO = tec_write_structured_multiblock(orion=IOwall(lv),varnames=obj_io%Owallnames, &
-                                               filename=trim(path)//trim(file)//trim(IOwall(lv)%tec%extension))
+                                               filename=trim(written), &
+                                               mode=trim(obj_io%atomic_output))
       end select
-      ! A failed write (disk full, quota, permission) leaves a cut file: say so, and go on (the next output may succeed)
-      if ( E_IO /= 0 ) write(*,'(A,I0,A)') ' [WARNING] '//trim(path)//trim(file)//' was not written (status ', E_IO, &
+      ! A write that fails (disk full, quota, permission) leaves the previous file, or with atomic-output = false a cut
+      ! one: say so, and go on (the next output may succeed)
+      if ( E_IO /= 0 ) write(*,'(A,I0,A)') ' [WARNING] '//trim(written)//' was not written (status ', E_IO, &
                                            '): disk full, quota or permission?'
     end if
 

@@ -24,6 +24,7 @@ Every `[ARES-*]` parameter, with its default and allowed values. The tables are 
 | sol-diter | 1000000000 | > 0 | no | Solution output frequency (iterations) |
 | sol-dtime | 1e30 | > 0 | no | Solution output frequency (physical time) |
 | sol-overwrite | true | true, false | no | Overwrite the solution file (false = numbered snapshots) |
+| atomic-output | true | true, nosync, false | no | Output files replaced only by complete ones: true (written under a temporary name, forced to the disk, renamed), nosync (the same without forcing them to the disk), false (written in place) |
 | sol-variables | thermo |  | no | Extra solution variable groups to write (thermo, transport) |
 | wall-variables | mech thermal |  | no | Wall variable groups to write (mech, thermal) |
 | res-diter | 1 | > 0 | no | Residual-history write frequency (iterations) |

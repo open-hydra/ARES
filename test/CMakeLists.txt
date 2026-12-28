@@ -21,6 +21,15 @@ ares_test(LowMachCylinder low-mach-cylinder 3
 ares_test(Manifold manifold 1
   "Manifold (501): a CO2 duct cut in two joined by a lumped plenum gives the one-block duct; the ratios of the link act")
 
+# Outputs replaced only by complete files (atomic-output): a failed output warns and leaves the previous file, nosync,
+# false (in place), the default of hydra (the driver unit/atomic_default_check.f90), the temporary files of a stopped run
+# removed at the start and at the end of a run, a value not allowed refused
+add_fortran_executable(atomic_default_check unit/atomic_default_check.f90)
+ares_test(AtomicOutput atomic-output 1
+  "outputs replaced only by complete files: a failed output warns and keeps the old file, false, nosync, the default of hydra, leftovers removed")
+set_tests_properties(AtomicOutput PROPERTIES
+  ENVIRONMENT "ARES_BIN=$<TARGET_FILE:${solver}>;ARES_ATOMIC_DEFAULT_BIN=$<TARGET_FILE:atomic_default_check>")
+
 # The multigrid cycle (FAS) on a two-block turbulent flat plate, three grid levels, each in its own runs/<mode>
 ares_test(Multigrid.NoneInert multigrid-fas 1
   "cycle = none with the other keys of the FAS cycle set writes the files of the run without them, bit for bit" inert)
