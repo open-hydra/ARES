@@ -11,7 +11,7 @@ a release is a tag `vX.Y.Z` on `main`, and its changes are listed in
 
 | Library | Requirement | How |
 |---|---|---|
-| ORION | `ARES_ORION_VERSION 2.1`: 2.1.0 and later, up to 3.0.0 excluded | `semver_dependency` of `cmake/SemVerDeps.cmake` |
+| ORION | `ARES_ORION_VERSION 2.3`: 2.3.0 and later, up to 3.0.0 excluded | `semver_dependency` of `cmake/SemVerDeps.cmake` |
 | OSLO | `ARES_OSLO_VERSION 1.1`: 1.1.0 and later, up to 2.0.0 excluded | `semver_dependency` |
 | FLINT | `ARES_FLINT_VERSION 2.1`: 2.1.0 and later, up to 3.0.0 excluded | `semver_dependency` |
 | FiNeR | `ARES_FINER_TAG v2.3.0` | the submodule `lib/FiNeR`, checked against its `VERSION` file |

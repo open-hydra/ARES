@@ -22,7 +22,7 @@ ARES requires these three libraries by a range of releases, as FLINT and ATLAS d
 
 | Path | Repository | Releases | Purpose |
 |------|------------|----------|---------|
-| `lib/ORION` | `github.com/MarcoGrossi92/ORION` | 2.1 or a later 2.x | I/O routines (Tecplot, VTK, Plot3D, …) |
+| `lib/ORION` | `github.com/MarcoGrossi92/ORION` | 2.3 or a later 2.x | I/O routines (Tecplot, VTK, Plot3D, …) |
 | `lib/OSLO` | `github.com/MarcoGrossi92/OSLO` | 1.1 or a later 1.x | ODE solvers, required by FLINT |
 | `lib/FLINT` | `github.com/MarcoGrossi92/FLINT` | 2.1 or a later 2.x | Real-fluid thermodynamic & transport tables |
 

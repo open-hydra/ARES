@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - An output that cannot be written leaves the previous file, and its warning names the file, `OUTPUT/field.tec` or
   `OUTPUT/field.vtm`. The temporary files that a run stopped during a write left are deleted at the start and at the
   normal end of every run.
+- ORION is required from release 2.3.0 on, whose writers replace a file only with a complete one (`Lib_AtomicFile`).
 
 ## [1.3.0] - 2026-12-11
 
