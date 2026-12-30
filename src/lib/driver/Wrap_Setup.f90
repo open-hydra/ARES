@@ -24,6 +24,7 @@ contains
     use ARES_Mod_Fluxes,           only: Setup_Quasi2D_W
     use ARES_IO_Probes,            only: Setup_Probes, Restart_Probes, Drop_Probe_Rows, Drop_Rows_After
     use ARES_IO_Wall,              only: Initialize_Wall_File, IOwall
+    use ARES_IO_Rows,              only: Rows_Start, residual_rows, residual_file
     use ARES_Lib_Ghost,            only: Fill_Ghost_Cell
     use ARES_Mod_MPI,              only: mpi_is_root, mpi_size_, partition_blocks, mpi_stop_all, mpi_bcast_logical
     use ARES_Mod_Timers,           only: timer_run_begin
@@ -190,6 +191,7 @@ contains
         enddo
         backspace (obj_io%unitRES)
       endif
+      call Rows_Start ( residual_rows, residual_file(), fresh=obj_sim_param%newrun )
     end if
 
     ! Setting the format for writing residual_history file
@@ -260,6 +262,7 @@ contains
                                    obj_io%restart%cycle, simulation%domain(1)%time )
             open(newunit=obj_io%unitRES,file='OUTPUT/'//trim(ARES_phase_prefix)//'residual-history.dat', &
                  status='old',position='append',form='formatted')
+            call Rows_Start ( residual_rows, residual_file(), fresh=.false. )
           endif
           call Drop_Probe_Rows ( obj_io%restart%cycle, simulation%domain(1)%time )
         endif

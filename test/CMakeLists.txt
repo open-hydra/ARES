@@ -30,6 +30,15 @@ ares_test(AtomicOutput atomic-output 1
 set_tests_properties(AtomicOutput PROPERTIES
   ENVIRONMENT "ARES_BIN=$<TARGET_FILE:${solver}>;ARES_ATOMIC_DEFAULT_BIN=$<TARGET_FILE:atomic_default_check>")
 
+# A full disk: the third solution in a row not written stops the run; a row of the residual history or of a probe that cannot
+# be written is lost whole, and the file goes on when there is space (the driver unit/rows_check.f90)
+add_fortran_executable(rows_check unit/rows_check.f90)
+target_sources(rows_check PRIVATE unit/file_limit.c)
+ares_test(FullDisk full-disk 1
+  "a full disk: the third solution in a row not written stops the run, a row that cannot be written is lost whole")
+set_tests_properties(FullDisk PROPERTIES
+  ENVIRONMENT "ARES_BIN=$<TARGET_FILE:${solver}>;ARES_ROWS_BIN=$<TARGET_FILE:rows_check>")
+
 # The multigrid cycle (FAS) on a two-block turbulent flat plate, three grid levels, each in its own runs/<mode>
 ares_test(Multigrid.NoneInert multigrid-fas 1
   "cycle = none with the other keys of the FAS cycle set writes the files of the run without them, bit for bit" inert)

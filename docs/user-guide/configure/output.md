@@ -38,7 +38,7 @@ ASCII is portable and slow, binary the opposite. A binary Tecplot format in a bu
 
 By default a run writes the solution only at the end. To see *where* a run went wrong, set `sol-overwrite = false` and an interval: without it the only surviving field is the corrupted one.
 
-A write that fails (disk full, quota, permission) prints a warning and the run goes on.
+A write that fails (disk full, quota, permission) prints a warning and the run goes on, up to three solutions in a row ([When the disk is full](#when-the-disk-is-full)).
 
 ## Files written whole
 
@@ -47,6 +47,13 @@ With `atomic-output = true`, the default, every field, wall and diagnostic outpu
 A vtk output takes in turn two sets of block files, `vtk/fieldBlock1.vts`, ... and `vtk/fieldBlock1.b.vts`, ...: each output writes the set that `field.vtm` does not list, puts the new `field.vtm` in the place of the old one, and deletes the block files that only the old one listed. A viewer that holds the old `.vtm` open loses its block files: reload it. With `false` the set that `field.vtm` lists is written over.
 
 An output that cannot be written leaves the previous file and prints `[WARNING] <file> was not written (status <n>): disk full, quota or permission?`, `<file>` the file the output writes (`OUTPUT/field.tec`, `OUTPUT/wall.vtm`, ...). A run stopped during a write leaves its temporary file, which no reader takes for an output: ARES deletes the temporary files of its outputs (the names `field*`, `wall*` and `diagnostic*` of `OUTPUT/`, after the phase prefix, with `.part` before their extension) at the start and at the normal end of every run.
+
+### When the disk is full
+
+- **A solution that cannot be written** is a warning and the run goes on: the solution is still in memory, and the next output may find space. The third solution output in a row that is not written stops the run with exit code 1, every MPI rank together. The solution files written at one iteration are one output; the walls and the diagnostic do not count, and the output at the end of a run stops nothing.
+- **A row of `residual-history.dat` or a probe file that cannot be written** is lost with a warning, and the run goes on. The file keeps whole rows only. ARES prints how many rows were lost when it writes the next one, and at the end of the run.
+
+With ORION 2.3.0 and gfortran, a text Tecplot or a vtk file cut by a full disk can pass for a whole one: it is then neither a warning nor counted. A run built with ifx stops when the file that takes its standard output is on the full disk.
 
 A program that runs ARES, such as hydra, gives the value that a run takes when `[ARES-IO]` does not hold `atomic-output` (`ARES_atomic_default`, `true` when ARES runs alone).
 

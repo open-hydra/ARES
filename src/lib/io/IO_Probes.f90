@@ -4,6 +4,7 @@ module ARES_IO_Probes
   use ARES_Base_Types_m, only: ARES_vector_3D_type
   use ARES_Config_Types_m, only: obj_io_probes
   use ARES_Advanced_Types_m, only: ARES_domain_type
+  use ARES_IO_Rows, only: ARES_rows_type, Rows_Start, Row_Done, Rows_Close
 
   implicit none
   private
@@ -25,6 +26,7 @@ module ARES_IO_Probes
     integer                          :: ntime = 1   ! next multiple of dtime with a time-based row
     integer                          :: diter
     integer                          :: unit
+    type(ARES_rows_type)             :: rows        ! what is written of the file of the probe
     character(len=llen)              :: path        ! file of the probe: OUTPUT/<name of input.ini>.txt
   contains
     private
@@ -106,6 +108,7 @@ contains
         open(newunit=probe(i)%unit,file=trim(probe(i)%path),status='REPLACE',iostat=error)
       endif
       if (error/=0) call mpi_abort_all('cannot open probe file '//trim(probe(i)%path))
+      call Rows_Start ( probe(i)%rows, probe(i)%path, fresh=newrun )
 
     enddo
 
@@ -269,6 +272,7 @@ contains
       open(newunit=probe(i)%unit,file=trim(probe(i)%path),status='UNKNOWN', &
            position='APPEND',action='WRITE',iostat=error)
       if (error/=0) call mpi_abort_all('cannot open probe file '//trim(probe(i)%path))
+      call Rows_Start ( probe(i)%rows, probe(i)%path, fresh=.false. )
     enddo
 
   end subroutine Drop_Probe_Rows
@@ -380,6 +384,7 @@ contains
   !>          limit of a queue, aborted) leaves in the files every row it wrote, as a restart from its
   !>          last solution expects (Drop_Rows_After); the rows held in the buffer of the unit would be
   !>          lost with the process.
+  !>          A row that cannot be written is lost with a warning, and the run goes on (Row_Done).
   subroutine Write_Probes_Data( iter, time )
     use ARES_Mod_MPI, only: is_local_block
 
@@ -387,18 +392,18 @@ contains
     integer, intent(in) :: iter
     real(8), intent(in) :: time
     ! Local
-    integer :: i, v
+    integer :: i, v, ios
 
     do i = 1, nprobes
       if (.not. is_local_block(probe(i)%ilocation(1))) cycle
       if (mod(iter,probe(i)%diter)==0) then
         call probe(i)%update
-        write(probe(i)%unit,*) iter, (probe(i)%variables(v)%p,v=1,probe(i)%nvar)
-        flush(probe(i)%unit)
+        write(probe(i)%unit,*,iostat=ios) iter, (probe(i)%variables(v)%p,v=1,probe(i)%nvar)
+        call Row_Done ( probe(i)%rows, probe(i)%unit, probe(i)%path, ios )
       elseif (time >= probe(i)%dtime*probe(i)%ntime) then
         call probe(i)%update
-        write(probe(i)%unit,*) time, (probe(i)%variables(v)%p,v=1,probe(i)%nvar)
-        flush(probe(i)%unit)
+        write(probe(i)%unit,*,iostat=ios) time, (probe(i)%variables(v)%p,v=1,probe(i)%nvar)
+        call Row_Done ( probe(i)%rows, probe(i)%unit, probe(i)%path, ios )
         probe(i)%ntime = probe(i)%ntime+1
       endif
     enddo
@@ -419,7 +424,7 @@ contains
 
     do i = 1, nprobes
       if (.not. is_local_block(probe(i)%ilocation(1))) cycle
-      close(probe(i)%unit)
+      call Rows_Close ( probe(i)%rows, probe(i)%unit, probe(i)%path )
     enddo
 
   end subroutine Close_Probes
