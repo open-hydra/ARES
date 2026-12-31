@@ -4,7 +4,7 @@
 # solvers of the suite, ARES's own src/app programs and the vendored TecIO examples.
 file(GLOB_RECURSE ARES_SRC
     CONFIGURE_DEPENDS
-    *.f90
+    *.f90 *.c
 )
 
 add_library(ARESL ${ARES_SRC} ${FLINT_SRC})

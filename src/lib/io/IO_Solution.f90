@@ -8,6 +8,13 @@ module ARES_IO_Solution
   character(len=21), parameter, public :: restart_counter_names(5) = [character(len=21) :: &
     'ARES_ITERATION', 'ARES_OUTPUT_NUMBER', 'ARES_GRID_LEVEL', 'ARES_LAST_OUTPUT_TIME', 'ARES_RES_REFERENCE']
 
+  !> Solution outputs that fail one after the other before the run stops (Stop_On_Failed_Outputs)
+  integer, parameter, public :: max_failed_outputs = 3
+  !> Outputs failed since the last one written; a solution was written, or tried, since the last count; one of its files
+  !> was not written (known to the root)
+  integer, private :: failed_outputs = 0
+  logical, private :: output_tried = .false., output_failed = .false.
+
   !> Concrete procedure pointing to one of the subroutine realizations
   procedure(r_solution_if), pointer, public :: Read_IC
   procedure(w_solution_if), pointer, public :: Write_solution
@@ -572,7 +579,9 @@ contains
       ! one: say so, and go on (the next output may succeed)
       if ( E_IO /= 0 ) write(*,'(A,I0,A)') ' [WARNING] '//trim(written)//' was not written (status ', E_IO, &
                                            '): disk full, quota or permission?'
+      if ( E_IO /= 0 ) output_failed = .true.
     end if
+    output_tried = .true.
 
     ! Synchronize all ranks after I/O
     call mpi_io_barrier()
@@ -640,6 +649,30 @@ contains
     enddo; enddo; enddo
 
   end subroutine Fill_Output_Vars
+
+
+  !> Counts the solution outputs that fail one after the other (the field files written since the last call are one output)
+  !> and stops the run, every rank together, at max_failed_outputs: the solution is then in memory only, and a run that
+  !> goes on may compute to its end and save nothing. Fewer are a warning: the disk may be freed before the next output.
+  subroutine Stop_On_Failed_Outputs ()
+    use ARES_Mod_MPI, only: mpi_is_root, mpi_bcast_logical, mpi_stop_all
+    implicit none
+    character(len=100) :: message
+
+    if (.not. output_tried) return
+    call mpi_bcast_logical ( output_failed )
+    failed_outputs = merge(failed_outputs + 1, 0, output_failed)
+    output_tried  = .false.
+    output_failed = .false.
+    if ( failed_outputs == 0 ) return
+    if ( failed_outputs >= max_failed_outputs ) then
+      write(message,'(I0,A)') failed_outputs, ' solution outputs in a row were not written: disk full, quota or permission?'
+      call mpi_stop_all ( trim(message) )
+    endif
+    if (mpi_is_root) write(*,'(A,I0,A,I0,A)') ' [WARNING] solution outputs not written in a row: ', failed_outputs, &
+      ' (the run stops at ', max_failed_outputs, ')'
+
+  end subroutine Stop_On_Failed_Outputs
 
 
   !> Removes the temporary files that a run stopped during a write of the field, wall or diagnostic outputs left in OUTPUT/
